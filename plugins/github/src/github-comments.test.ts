@@ -37,6 +37,36 @@ describe('GitHub comment synchronization', () => {
     expect(issue.commentState?.checkpoint.ids).toHaveLength(125)
   })
 
+  it('says who wrote each comment by the numeric id transitions reports, and which are bots', async () => {
+    const ann = { login: 'ann', id: 11, type: 'User' }
+    const robot = { login: 'dependabot[bot]', id: 49699333, type: 'Bot' }
+    const written = [
+      { id: 1, body: 'human', created_at: created, updated_at: created, user: ann, html_url: `${row.html_url}#issuecomment-1` },
+      { id: 2, body: 'bot', created_at: created, updated_at: created, user: robot, html_url: `${row.html_url}#issuecomment-2` },
+      { id: 3, body: 'by an app', created_at: created, updated_at: created, user: { login: 'ann', id: 11 }, performed_via_github_app: { id: 5 }, html_url: `${row.html_url}#issuecomment-3` },
+      { id: 4, body: 'ghost', created_at: created, updated_at: created, user: null, html_url: `${row.html_url}#issuecomment-4` },
+      { id: 5, body: 'no id', created_at: created, updated_at: created, user: { login: 'bob' }, html_url: `${row.html_url}#issuecomment-5` }
+    ]
+    const fetcher: typeof fetch = async (input) => {
+      const { pathname } = new URL(String(input))
+      if (pathname === '/user') return Response.json({ login: 'ann', id: 11 })
+      if (pathname.endsWith('/comments')) return Response.json(written)
+      return Response.json({ ...row, comments: written.length, user: ann, assignees: [] })
+    }
+    const client = new GitHubClient({ token: 'secret' }, fetcher)
+    const facts = await client.transitions('a/b#1', signal)
+    const expected = [
+      { authorId: '11' }, { authorId: '49699333', bot: true }, { authorId: '11', bot: true }, {}, {}
+    ]
+    const issue = await client.issue('a/b#1', signal)
+    const paged = await client.commentChanges('a/b#1', signal, { checkpoint: { createdAt: 0, ids: [] }, continuation: null })
+    for (const comments of [issue.commentState?.comments ?? [], paged.comments]) {
+      expect(comments.map(({ authorId, bot }) => ({ ...(authorId ? { authorId } : {}), ...(bot ? { bot } : {}) }))).toEqual(expected)
+    }
+    expect(facts.viewer?.id).toBe(issue.commentState?.comments[0]?.authorId)
+    expect(facts.reporter?.id).toBe(paged.comments[0]?.authorId)
+  })
+
   it('deduplicates body and comment images and refreshes private comment image addresses when delivering', async () => {
     const asset = 'https://github.com/user-attachments/assets/screenshot'
     const body = `![Screenshot](${asset})`

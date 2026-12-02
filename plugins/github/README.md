@@ -24,6 +24,12 @@ Token 需要读取账号及目标仓库 Issues / Pull Requests 的权限。具�
 - 写入需要写权限：Fine-grained Token 需要 Issues 读写（回写 Pull Request 状态还需要 Pull requests 读写）；Classic Token 需要 `repo`，只用公开仓库时 `public_repo` 即可。
 - 只读 Token 照常同步，写入时报「没有权限」；换一个有写权限的 Token 重新登录即可。已锁定的事项只有协作者能评论。
 
+## 评论作者
+
+- 评论同步给每条评论报告作者的 GitHub 数字 ID（和回写时报告的当前账号、报告人、处理人同一种 ID，不是登录名，改名不影响）和是否机器人（作者类型为 Bot，或评论由 GitHub App 发出）。Antumi 据此认出报告人等人的回复。
+- 评论没有作者（账号已删除）或 GitHub 没给数字 ID 时不报告作者，这样的评论不会被当作任何人的回复。
+- 不声明 `commentMentions`：数字 ID 无法直接写成 @ 提及，Antumi 在评论前加 `@登录名` 的效果相同。
+
 ## 图片
 
 - 识别 Markdown 行内图片、引用式图片和 HTML `<img>`，优先使用 GitHub 返回的渲染地址（包括 GitHub 图片代理和签名地址），相同图片只下载一次。

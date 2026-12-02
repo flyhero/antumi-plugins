@@ -46,7 +46,7 @@ const KIND_QUALIFIER = /(?:^|\s)(?:is|type):(?:issue|pr|pull-request)(?=\s|$)/i
 const KINDS = ['is:issue', 'is:pull-request'] as const
 
 // id is read leniently: it only feeds the ownership facts, and must never fail a read that worked without it.
-const User = z.object({ login: z.string(), id: z.number().int().positive().optional().catch(undefined) })
+const User = z.object({ login: z.string(), id: z.number().int().positive().optional().catch(undefined), type: z.string().optional().catch(undefined) })
 const Label = z.union([z.string(), z.object({ name: z.string().nullish() })])
 const IssueRow = z.object({
   number: z.number().int().positive(),
@@ -74,6 +74,8 @@ const Comment = z.object({
   body_html: z.string().nullish(),
   issue_url: z.string().optional(),
   user: User.nullish(),
+  // Set when a GitHub App wrote the comment.
+  performed_via_github_app: z.unknown().optional(),
   created_at: z.string().nullish()
 })
 const ErrorBody = z.object({ message: z.string().optional() })
@@ -167,7 +169,10 @@ function issuePath(key: string): string {
 function structuredComment(comment: z.infer<typeof Comment>, url: string) {
   const images = githubImages(comment.body ?? '', comment.html_url ?? url, comment.body_html).slice(0, MAX_TASK_IMAGES)
     .map((image) => ({ id: `${comment.id}:${image.id}`, name: image.name }))
-  return { id: comment.id === undefined ? '' : String(comment.id), author: comment.user?.login ?? '', createdAt: time(comment.created_at), updatedAt: time(comment.updated_at), url: comment.html_url ?? url, markdown: (comment.body ?? '').slice(0, 50_000), truncated: (comment.body?.length ?? 0) > 50_000, ...(images.length ? { images } : {}) }
+  // The same numeric id person() reports for viewer, reporter and assignees; left out when GitHub gave none.
+  const authorId = comment.user?.id === undefined ? undefined : String(comment.user.id)
+  const bot = comment.user?.type === 'Bot' || Boolean(comment.performed_via_github_app)
+  return { id: comment.id === undefined ? '' : String(comment.id), author: comment.user?.login ?? '', ...(authorId ? { authorId } : {}), ...(bot ? { bot } : {}), createdAt: time(comment.created_at), updatedAt: time(comment.updated_at), url: comment.html_url ?? url, markdown: (comment.body ?? '').slice(0, 50_000), truncated: (comment.body?.length ?? 0) > 50_000, ...(images.length ? { images } : {}) }
 }
 
 function parse<T>(schema: z.ZodType<T>, value: unknown): T {
