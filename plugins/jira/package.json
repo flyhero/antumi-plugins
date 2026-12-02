@@ -14,7 +14,7 @@
     "check": "npm run typecheck && npm test && npm run build"
   },
   "dependencies": {
-    "@antumi/plugin-sdk": "file:../../vendor/antumi-plugin-sdk-0.7.1.tgz",
+    "@antumi/plugin-sdk": "file:../../vendor/antumi-plugin-sdk-0.8.0.tgz",
     "zod": "4.6.7"
   },
   "devDependencies": {}
