@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { SourceIssue, SourceTransitionOption } from '@antumi/plugin-sdk'
+import manifest from '../manifest.json' with { type: 'json' }
 import { JiraClient } from './jira-client.js'
 import { jiraProvider } from './jira-provider.js'
 
@@ -145,6 +146,32 @@ describe('Jira writeback', () => {
       json({ total: 1, comments: [{ id: '10234', author: { displayName: 'Me' }, created: '2026-11-24T00:00:00Z', body: { type: 'doc', version: 1, content: [] } }] })
     ).commentChanges('PROJ-1', signal, { checkpoint: { createdAt: 0, ids: [] }, continuation: null })
     expect(synced.comments[0]).toMatchObject({ id: result.id, url: result.url })
+  })
+
+  it('writes the people to notify as Jira mentions at the start of the first paragraph, and as their own paragraph before anything else', async () => {
+    const { fetch, calls } = fakeFetch((call) => (call.method === 'POST' ? json({ id: '10235' }, 201) : undefined))
+    const provider = jiraProvider((credentials) => new JiraClient(credentials, fetch))
+    const people = [{ id: rita.accountId, name: 'Rita QA' }, { id: me.accountId, name: '@Mia Wang' }, { id: rita.accountId, name: 'Rita QA' }]
+    await provider.comment!(settings, credential, 'PROJ-1', { markdown: '请确认复现步骤\n\n- 一\n- 二', writeId: 'w', mentions: people }, signal)
+    expect(calls[0]?.body).toMatchObject({ body: { content: [
+      { type: 'paragraph', content: [
+        { type: 'mention', attrs: { id: rita.accountId, text: '@Rita QA' } }, { type: 'text', text: ' ' },
+        { type: 'mention', attrs: { id: me.accountId, text: '@Mia Wang' } }, { type: 'text', text: ' ' },
+        { type: 'text', text: '请确认复现步骤' }
+      ] },
+      { type: 'bulletList' }
+    ] } })
+    await provider.comment!(settings, credential, 'PROJ-1', { markdown: '- 一', writeId: 'w', mentions: [{ id: rita.accountId, name: '' }] }, signal)
+    expect(calls[1]?.body).toMatchObject({ body: { content: [
+      { type: 'paragraph', content: [{ type: 'mention', attrs: { id: rita.accountId } }] },
+      { type: 'bulletList' }
+    ] } })
+    await provider.comment!(settings, credential, 'PROJ-1', { markdown: 'plain', writeId: 'w', mentions: [] }, signal)
+    expect(calls[2]?.body).toEqual({ body: { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text: 'plain' }] }] } })
+  })
+
+  it('declares commentMentions with writeback', () => {
+    expect(manifest.contributes.sources[0]).toMatchObject({ writeback: 1, commentMentions: 1 })
   })
 
   it('refuses an empty comment without calling Jira', async () => {

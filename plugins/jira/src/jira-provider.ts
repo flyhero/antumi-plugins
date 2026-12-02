@@ -1,7 +1,7 @@
 import { MAX_ATTACHMENT_BYTES, MAX_TASK_IMAGES } from '@antumi/plugin-sdk'
 import { JiraClient, normalizeSite, type JiraApi, type JiraAttachment, type JiraCredentials, type JiraIssue } from './jira-client.js'
 import { issueSnapshot, isImageAttachment, type ImageOutcome } from './jira-snapshot.js'
-import { markdownToAdf } from './markdown-adf.js'
+import { markdownToAdf, withMentions } from './markdown-adf.js'
 import { SourceError } from '@antumi/plugin-sdk'
 import type { SourceCredential, SourcePlugin, SourceSettings } from '@antumi/plugin-sdk'
 
@@ -149,10 +149,10 @@ export function jiraProvider(connect: (credentials: JiraCredentials) => JiraApi 
     transitions: (settings, credential, key, signal) => writable(client(jiraCredentials(settings, credential))).transitions(key, signal),
     transition: (settings, credential, key, id, signal) => writable(client(jiraCredentials(settings, credential))).transition(key, id, signal),
     // Jira has no client-supplied comment id, so writeId has nowhere to go.
-    async comment(settings, credential, key, { markdown }, signal) {
+    async comment(settings, credential, key, { markdown, mentions }, signal) {
       const body = markdownToAdf(markdown)
       if (!body.content.length) throw new SourceError('request-failed', '评论内容为空，没有发送。')
-      return writable(client(jiraCredentials(settings, credential))).addComment(key, body, signal)
+      return writable(client(jiraCredentials(settings, credential))).addComment(key, mentions?.length ? withMentions(body, mentions) : body, signal)
     },
 
     list: (settings, credential, signal) => client(jiraCredentials(settings, credential)).search(settings.jql ?? DEFAULT_JIRA_JQL, signal),

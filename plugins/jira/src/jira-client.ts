@@ -103,7 +103,8 @@ const CommentPage = z.object({
   comments: z.array(
     z.object({
       id: z.string().optional(), updated: z.string().nullish(), self: z.string().optional(),
-      author: z.object({ displayName: z.string() }).nullish(),
+      // accountId is what viewer, reporter and assignees go by; accountType 'app' is a bot or an integration. Read leniently, as only the author's identity hangs on them.
+      author: z.object({ displayName: z.string(), accountId: z.string().nullish().catch(undefined), accountType: z.string().nullish().catch(undefined) }).nullish(),
       created: z.string().nullish(),
       body: z.unknown()
     })
@@ -383,7 +384,8 @@ export class JiraClient implements JiraApi {
       if (images.length < MAX_TASK_IMAGES && !images.some((image) => image.id === file.id)) images.push({ id: file.id, name: file.filename })
       return `（图片：${label}）`
     } })
-    return { id: comment.id ?? '', author: comment.author?.displayName ?? '', createdAt: time(comment.created), updatedAt: time(comment.updated),
+    const authorId = whole(comment.author?.accountId)
+    return { id: comment.id ?? '', author: comment.author?.displayName ?? '', ...(authorId ? { authorId } : {}), ...(comment.author?.accountType === 'app' ? { bot: true } : {}), createdAt: time(comment.created), updatedAt: time(comment.updated),
       url: `${this.credentials.site}/browse/${encodeURIComponent(key)}${comment.id ? `?focusedCommentId=${encodeURIComponent(comment.id)}` : ''}`, markdown: markdown.slice(0, 50_000), truncated: markdown.length > 50_000,
       ...(images.length ? { images } : {}) }
   }

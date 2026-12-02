@@ -4,7 +4,8 @@
 type Emphasis = 'strong' | 'em' | 'strike'
 type Mark = { type: Emphasis | 'code' } | { type: 'link'; attrs: { href: string } }
 type Text = { type: 'text'; text: string; marks?: Mark[] }
-type Inline = Text | { type: 'hardBreak' }
+type Mention = { type: 'mention'; attrs: { id: string; text?: string } }
+type Inline = Text | Mention | { type: 'hardBreak' }
 type Paragraph = { type: 'paragraph'; content: Inline[] }
 type ListItem = { type: 'listItem'; content: Block[] }
 type Block =
@@ -338,4 +339,22 @@ function mergeText(nodes: readonly Inline[]): Inline[] {
 export function markdownToAdf(markdown: string): AdfDocument {
   const lines = markdown.replace(/\r\n?/g, '\n').split('\n')
   return { type: 'doc', version: 1, content: parseBlocks(lines, 0) }
+}
+
+// Whom a comment notifies, as Jira's own mentions at the start of the first paragraph; a document
+// that opens with anything else gets a paragraph of its own. The id is the accountId, the same
+// one Antumi has from transitions.
+export function withMentions(doc: AdfDocument, people: readonly { id: string; name: string }[]): AdfDocument {
+  const seen = new Set<string>()
+  const mentions = people.flatMap((person) => {
+    if (seen.has(person.id)) return []
+    seen.add(person.id)
+    const name = person.name.replace(/^@+/, '').trim()
+    return [{ type: 'mention' as const, attrs: { id: person.id, ...(name ? { text: `@${name}` } : {}) } }]
+  })
+  if (!mentions.length) return doc
+  const lead: Inline[] = mentions.flatMap((mention) => [mention, { type: 'text' as const, text: ' ' }])
+  const [first, ...rest] = doc.content
+  if (first?.type === 'paragraph') return { ...doc, content: [{ ...first, content: [...lead, ...first.content] }, ...rest] }
+  return { ...doc, content: [{ type: 'paragraph', content: lead.slice(0, -1) }, ...doc.content] }
 }
