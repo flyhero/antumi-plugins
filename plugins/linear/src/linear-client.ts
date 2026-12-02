@@ -19,7 +19,10 @@ const Page = z.object({
   issues: z.object({ nodes: z.array(Row), pageInfo: z.object({ hasNextPage: z.boolean(), endCursor: z.string().nullable() }) })
 })
 const Viewer = z.object({ viewer: z.object({ id: z.string(), name: z.string(), email: z.string() }) })
-const CommentRow = z.object({ id: z.string().optional(), body: z.string(), createdAt: z.string(), updatedAt: z.string().optional(), url: z.string().optional(), user: Person.nullable() })
+// id is the same UUID transitions reports for the viewer, creator and assignee; app marks an installed application. Read leniently: only the author's identity hangs on them.
+const Author = Person.extend({ id: z.string().optional().catch(undefined), app: z.boolean().optional().catch(undefined) })
+// botActor is set when an integration or automation is credited instead of a user.
+const CommentRow = z.object({ id: z.string().optional(), body: z.string(), createdAt: z.string(), updatedAt: z.string().optional(), url: z.string().optional(), user: Author.nullable(), botActor: z.unknown().optional() })
 const Detail = z.object({ issue: Row.extend({
   description: z.string().nullable(), creator: Person.nullable(), assignee: Person.nullable(),
   comments: z.object({ nodes: z.array(CommentRow) })
@@ -61,7 +64,7 @@ export const DETAIL_QUERY = `query AntumiIssue($id: String!) {
   issue(id: $id) {
     ${ISSUE_FIELDS}
     description creator { name } assignee { name }
-    comments(first: 20, orderBy: createdAt) { nodes { id body createdAt updatedAt url user { name } } }
+    comments(first: 20, orderBy: createdAt) { nodes { id body createdAt updatedAt url user { id name app } botActor { type } } }
   }
 }`
 
@@ -149,13 +152,15 @@ export class LinearClient {
   }
 
   private structuredComment(comment: z.infer<typeof CommentRow>, url: string) {
-    return { id: comment.id ?? '', author: comment.user?.name ?? '', createdAt: time(comment.createdAt), updatedAt: comment.updatedAt ? time(comment.updatedAt) : null,
+    const authorId = comment.user?.id && comment.user.id.length <= 500 ? comment.user.id : undefined
+    const bot = comment.botActor != null || comment.user?.app === true
+    return { id: comment.id ?? '', author: comment.user?.name ?? '', ...(authorId ? { authorId } : {}), ...(bot ? { bot } : {}), createdAt: time(comment.createdAt), updatedAt: comment.updatedAt ? time(comment.updatedAt) : null,
       url: comment.url ?? url, markdown: comment.body.slice(0, 50_000), truncated: comment.body.length > 50_000 }
   }
 
   async commentChanges(key: string, signal: AbortSignal, options: SourceCommentOptions): Promise<SourceCommentPage> {
     const schema = z.object({ issue: z.object({ identifier: z.string(), url: z.string(), comments: z.object({ nodes: z.array(CommentRow), pageInfo: z.object({ hasNextPage: z.boolean(), endCursor: z.string().nullable() }) }) }).nullable() })
-    const query = `query AntumiComments($id: String!, $after: String) { issue(id: $id) { identifier url comments(first: 100, after: $after, orderBy: createdAt) { nodes { id body createdAt updatedAt url user { name } } pageInfo { hasNextPage endCursor } } } }`
+    const query = `query AntumiComments($id: String!, $after: String) { issue(id: $id) { identifier url comments(first: 100, after: $after, orderBy: createdAt) { nodes { id body createdAt updatedAt url user { id name app } botActor { type } } pageInfo { hasNextPage endCursor } } } }`
     const comments: SourceComment[] = []
     let after: string | null = null
     const seen = new Set<string>()
