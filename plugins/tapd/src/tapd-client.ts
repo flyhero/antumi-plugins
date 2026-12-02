@@ -309,7 +309,9 @@ export class TapdClient {
           if (createdAt === null) continue
           const updatedAt = row.modified && row.modified !== row.created ? time(row.modified) : null
           const body = toMarkdown(row.description)
-          const comment = SourceComment.safeParse({ id: row.id, author: row.author.slice(0, 500), createdAt, updatedAt, url, markdown: body.slice(0, 50_000), truncated: body.length > 50_000 })
+          // The author is a nick, as the ids of the viewer and the handlers are.
+          const authorId = person(row.author)?.id
+          const comment = SourceComment.safeParse({ id: row.id, author: row.author.slice(0, 500), ...(authorId ? { authorId } : {}), createdAt, updatedAt, url, markdown: body.slice(0, 50_000), truncated: body.length > 50_000 })
           if (comment.success) found.set(row.id, comment.data)
         }
         if (rows.length < PAGE) break

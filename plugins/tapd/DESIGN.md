@@ -141,7 +141,7 @@
   - 描述（HTML 转 Markdown，图片保留成链接）
   - 附件清单：文件名，加一句「在 TAPD 查看」的原始链接
   - 最近评论（作者、时间、正文）
-- 评论同步：评论 `id` 稳定，`fetch` 返回 `commentState` 作为基线，`comments` 用 SDK 的 `commentPage` 分页补拉。评论的 `url` 用事项链接。
+- 评论同步：评论 `id` 稳定，`fetch` 返回 `commentState` 作为基线，`comments` 用 SDK 的 `commentPage` 分页补拉。评论的 `url` 用事项链接。评论的 `authorId` 是 `author`（昵称）去掉首尾空白，和 `transitions()` 的 `viewer`、`assignees`、`reporter` 同一种 ID，空则不报；不报 `bot`（接口没有可靠信号），不声明 `commentMentions`（@ 的写法和通知效果未确认）。
 
 ## 8. 客户端细节与安全
 

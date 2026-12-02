@@ -231,6 +231,30 @@ describe('TAPD client', () => {
     expect(calls.find((call) => call.path === '/comments')?.params.get('entry_type')).toBe('stories')
   })
 
+  it('says who wrote each comment by the nick transitions reports as the viewer, handlers and reporter', async () => {
+    const written = [
+      { Comment: { id: '601', description: 'mine', author: 'ann', created: '2026-11-20 10:00:00' } },
+      { Comment: { id: '602', description: 'the reporter', author: ' carl ', created: '2026-11-20 11:00:00' } },
+      { Comment: { id: '603', description: 'nobody', author: '', created: '2026-11-20 12:00:00' } }
+    ]
+    const { client } = server({
+      ...routes,
+      '/stories': () => ok([story(storyId, { status: 'developing' })]),
+      '/workflows/all_transitions': () => ok([]),
+      '/attachments': () => ok([]), '/comments': () => ok(written)
+    })
+    const expected = [{ authorId: 'ann' }, { authorId: 'carl' }, {}]
+    const shape = (comments: readonly { authorId?: string; bot?: boolean }[]) => comments.map((comment) => ({ ...(comment.authorId ? { authorId: comment.authorId } : {}), ...('bot' in comment ? { bot: comment.bot } : {}) }))
+    const issue = await client.issue([ws], 'story', storyId, signal)
+    const paged = await client.commentChanges(ws, 'story', storyId, signal, { checkpoint: { createdAt: 0, ids: [] }, continuation: null })
+    expect(shape(issue.commentState?.comments ?? [])).toEqual(expected)
+    expect(shape(paged.comments)).toEqual(expected)
+    const facts = await client.transitions(ws, 'story', storyId, signal)
+    expect(facts.viewer?.id).toBe(paged.comments[0]?.authorId)
+    expect(facts.reporter?.id).toBe(paged.comments[1]?.authorId)
+    expect(facts.assignees?.map((user) => user.id)).toContain(paged.comments[0]?.authorId)
+  })
+
   it('keeps the item when comments or attachments fail', async () => {
     const { client } = server({
       ...routes,
