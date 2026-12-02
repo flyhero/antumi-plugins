@@ -194,6 +194,7 @@
 | 判断未归档 | 已确认：有的空间没有 `archiving_status`，0.1.1 起不再判断 | 由用户在条件里写 |
 | `priority` 在详情里的格式 | `{label}`，也兼容 `{name}` 和字符串 | 原样转成文本 |
 | `list_workitem_comments` 返回的字段名 | `comments` 或 `list`，每条有 `content`、`creator`、`created_at` | 解析失败就跳过评论 |
+| 评论 `creator` 的形状 | 带 `user_key`（或 `key`）的用户对象，和 `search_user_info`、当前节点处理人同一种 key；`authorId` 只在这时报告，字符串或只有名字的不报 | 不报 `authorId`，评论不会被当成任何人的回复 |
 | 英文界面下的 `work_item_status` 和 `priority` | 返回英文 label，查询里只用 key，不受影响 | 无需退路 |
 
 **我们自己需要一个能登录飞书项目或 Meegle 的账号**来做联调。提问人不参与测试。

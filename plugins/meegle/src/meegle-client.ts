@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { commentPage, commentState, SourceComment, type SourceCommentOptions, type SourceCommentPage, MAX_ISSUE_TITLE_LENGTH, MAX_SNAPSHOT_LENGTH, SourceError, type SourceCommentResult, type SourceIssue, type SourceIssueDetail, type SourceStatusResult, type SourceTransitionOption, type SourceTransitions } from '@antumi/plugin-sdk'
-import { people } from './meegle-ownership.js'
+import { commentAuthorId, people } from './meegle-ownership.js'
 import { UnknownField, type McpSession } from './mcp-session.js'
 import { buildMql, day, MqlPage, OPTIONAL_COLUMNS, rows, type MqlItem } from './meegle-mql.js'
 import { itemUrl, type Space } from './meegle-url.js'
@@ -343,7 +343,8 @@ export class MeegleClient {
     return items.map((comment) => {
       if (comment.id === undefined || !String(comment.id).trim()) throw new SourceError('request-failed', '评论缺少稳定编号，未推进同步位置')
       const markdown = commentMarkdown(comment.content ?? '')
-      return SourceComment.parse({ id: String(comment.id), author: plain(comment.creator).slice(0, 500), createdAt: timestamp(comment.created_at), updatedAt: comment.updated_at == null ? null : timestamp(comment.updated_at),
+      const authorId = commentAuthorId(comment.creator)
+      return SourceComment.parse({ id: String(comment.id), author: plain(comment.creator).slice(0, 500), ...(authorId ? { authorId } : {}), createdAt: timestamp(comment.created_at), updatedAt: comment.updated_at == null ? null : timestamp(comment.updated_at),
         url: itemUrl(space, route, id), markdown: markdown.slice(0, 50_000), truncated: markdown.length > 50_000 })
     })
   }

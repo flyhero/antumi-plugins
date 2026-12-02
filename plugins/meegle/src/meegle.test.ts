@@ -388,6 +388,26 @@ describe('automation facts and incremental comments', () => {
     expect(first.comments[0]?.url).toBe('https://project.larksuite.com/shop/issue/detail/12')
     expect((await client.commentChanges(space,'12',signal,{checkpoint:second.checkpoint,continuation:null})).comments).toEqual([])
   })
+  it('says who wrote a comment by the user_key the viewer and owners go by, and only when the comment names one', async()=>{
+    const items=[
+      {id:'1',content:'mine',creator:{user_key:'7001',name_cn:'安'},created_at:'2026-11-26T00:00:00Z'},
+      {id:'2',content:'owner field shape',creator:{key:'7002',name:'李'},created_at:'2026-11-26T00:01:00Z'},
+      {id:'3',content:'name only',creator:{name:'安'},created_at:'2026-11-26T00:02:00Z'},
+      {id:'4',content:'bare string',creator:'安',created_at:'2026-11-26T00:03:00Z'},
+      {id:'5',content:'none',created_at:'2026-11-26T00:04:00Z'}
+    ]
+    const {session}=server({search_user_info:me,get_transitable_states:states,get_workitem_brief:()=>({work_item_attribute:attributes,work_item_fields:[{key:'current_status_operator',value:[{key:'7002',name:'李'}]}]}),list_workitem_comments:()=>({comments:items,has_more:false})})
+    const client=new MeegleClient(session)
+    const issue=await client.issue(space,'12',signal)
+    const paged=await client.commentChanges(space,'12',signal,{checkpoint:{createdAt:0,ids:[]},continuation:null})
+    const expected=[{authorId:'7001'},{authorId:'7002'},{},{},{}]
+    for (const comments of [issue.commentState?.comments ?? [], paged.comments]) {
+      expect(comments.map(comment=>({...(comment.authorId?{authorId:comment.authorId}:{}),...('bot' in comment?{bot:comment.bot}:{})}))).toEqual(expected)
+    }
+    const facts=await client.transitions(space,'12',signal)
+    expect(facts.viewer?.id).toBe(paged.comments[0]?.authorId)
+    expect(facts.assignees?.[0]?.id).toBe(paged.comments[1]?.authorId)
+  })
   it('does not advance a comment checkpoint on repeated pages or missing identities', async()=>{
     for (const comment of [{id:'1',content:'x',created_at:1},{content:'x',created_at:1}]) {
       const {session}=server({get_workitem_brief:()=>({work_item_attribute:attributes}),list_workitem_comments:()=>({comments:[comment]})})

@@ -13,3 +13,12 @@ export function people(value: unknown): SourceUser[] | undefined {
   }
   return found.size <= 50 ? [...found.values()] : undefined
 }
+
+// Who wrote a comment, by the user_key the viewer and the owners go by. Only an object that names one
+// counts: a bare string might be a display name, and Meegle's comment shape is not documented.
+export function commentAuthorId(creator: unknown): string | undefined {
+  if (!creator || typeof creator !== 'object' || Array.isArray(creator)) return undefined
+  const fields = new Map(Object.entries(creator))
+  const raw = fields.get('user_key') ?? fields.get('key')
+  return typeof raw === 'string' && raw.trim() && raw.length <= 500 ? raw : undefined
+}
