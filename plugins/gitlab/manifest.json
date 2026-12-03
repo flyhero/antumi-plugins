@@ -1,0 +1,184 @@
+{
+  "id": "antumi.gitlab",
+  "version": "0.1.0",
+  "engines": {
+    "antumi": ">=0.22.3 <1.0.0"
+  },
+  "contributes": {
+    "sources": [
+      {
+        "id": "gitlab",
+        "commentSync": 1,
+        "writeback": 1,
+        "commentMentions": 1,
+        "writebackRules": {
+          "start": false,
+          "review": false,
+          "done": {
+            "presets": [
+              {
+                "value": "closed",
+                "label": "关闭 Issue",
+                "translations": {
+                  "en": {
+                    "label": "Close the issue"
+                  }
+                }
+              }
+            ],
+            "custom": false,
+            "hint": "GitLab 没有「处理中」「待验收」这样的 Issue 状态，只有打开和关闭，所以开始执行、提交验收不改状态。提交验收不会关闭 Issue：在 Merge Request 的描述里写 Closes #编号，合并时 GitLab 会关闭它。",
+            "translations": {
+              "en": {
+                "hint": "GitLab issues are only open or closed, with no in-progress or in-review status, so starting and handing in leave the status alone. Handing in never closes the issue: put Closes #number in the merge request description, and GitLab closes it on merge."
+              }
+            }
+          }
+        },
+        "writebackTypes": [
+          {
+            "id": "issue",
+            "label": "Issue",
+            "rules": {
+              "start": false,
+              "review": false,
+              "done": {
+                "presets": [
+                  {
+                    "value": "closed",
+                    "label": "关闭 Issue",
+                    "translations": {
+                      "en": {
+                        "label": "Close the issue"
+                      }
+                    }
+                  }
+                ],
+                "custom": false,
+                "hint": "GitLab 没有「处理中」「待验收」这样的 Issue 状态，只有打开和关闭，所以开始执行、提交验收不改状态。提交验收不会关闭 Issue：在 Merge Request 的描述里写 Closes #编号，合并时 GitLab 会关闭它。",
+                "translations": {
+                  "en": {
+                    "hint": "GitLab issues are only open or closed, with no in-progress or in-review status, so starting and handing in leave the status alone. Handing in never closes the issue: put Closes #number in the merge request description, and GitLab closes it on merge."
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "incident",
+            "label": "Incident",
+            "rules": {
+              "start": false,
+              "review": false,
+              "done": {
+                "presets": [
+                  {
+                    "value": "closed",
+                    "label": "关闭 Issue",
+                    "translations": {
+                      "en": {
+                        "label": "Close the issue"
+                      }
+                    }
+                  }
+                ],
+                "custom": false,
+                "hint": "GitLab 没有「处理中」「待验收」这样的 Issue 状态，只有打开和关闭，所以开始执行、提交验收不改状态。提交验收不会关闭 Issue：在 Merge Request 的描述里写 Closes #编号，合并时 GitLab 会关闭它。",
+                "translations": {
+                  "en": {
+                    "hint": "GitLab issues are only open or closed, with no in-progress or in-review status, so starting and handing in leave the status alone. Handing in never closes the issue: put Closes #number in the merge request description, and GitLab closes it on merge."
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "task",
+            "label": "Task",
+            "rules": {
+              "start": false,
+              "review": false,
+              "done": {
+                "presets": [
+                  {
+                    "value": "closed",
+                    "label": "关闭 Issue",
+                    "translations": {
+                      "en": {
+                        "label": "Close the issue"
+                      }
+                    }
+                  }
+                ],
+                "custom": false,
+                "hint": "GitLab 没有「处理中」「待验收」这样的 Issue 状态，只有打开和关闭，所以开始执行、提交验收不改状态。提交验收不会关闭 Issue：在 Merge Request 的描述里写 Closes #编号，合并时 GitLab 会关闭它。",
+                "translations": {
+                  "en": {
+                    "hint": "GitLab issues are only open or closed, with no in-progress or in-review status, so starting and handing in leave the status alone. Handing in never closes the issue: put Closes #number in the merge request description, and GitLab closes it on merge."
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "name": "GitLab",
+        "settings": [
+          {
+            "key": "baseUrl",
+            "type": "url",
+            "label": "GitLab 地址",
+            "required": true,
+            "default": "https://gitlab.com",
+            "bindsCredential": true,
+            "placeholder": "https://gitlab.example.com",
+            "mono": true,
+            "hint": "gitlab.com 或自建 GitLab 的地址，可以带子目录（如 https://example.com/gitlab）；内网实例可用 http://。修改地址后需要重新登录。",
+            "translations": {
+              "en": {
+                "label": "GitLab URL",
+                "hint": "gitlab.com or your self-managed GitLab, including any subdirectory (such as https://example.com/gitlab); http:// works for intranet instances. Changing it signs you out."
+              }
+            }
+          },
+          {
+            "key": "project",
+            "type": "text",
+            "label": "项目或群组",
+            "required": false,
+            "mono": true,
+            "placeholder": "my-group/my-project",
+            "hint": "可选。填项目或群组的路径，只同步其中的 Issue（群组含子群组）；留空同步 Token 能看到的所有项目。",
+            "translations": {
+              "en": {
+                "label": "Project or group",
+                "hint": "Optional. A project or group path to sync issues from (a group includes its subgroups); leave empty for every project the token can see."
+              }
+            }
+          },
+          {
+            "key": "query",
+            "type": "text",
+            "label": "筛选条件",
+            "required": true,
+            "default": "scope=assigned_to_me&state=opened",
+            "mono": true,
+            "hint": "GitLab Issues API 的参数，用 & 连接。默认同步分配给你的开放 Issue；可以加 labels=bug、milestone=v1.0、author_username=名字、search=关键词，或改成 scope=all。每 15 分钟按更新时间同步，最多 200 项。",
+            "translations": {
+              "en": {
+                "label": "Filter",
+                "hint": "GitLab Issues API parameters joined by &. Syncs open issues assigned to you by default. Add labels=bug, milestone=v1.0, author_username=name, search=words, or switch to scope=all. Syncs every 15 minutes in update order, up to 200 issues."
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "entry": {
+    "runtime": "node",
+    "main": "main.mjs"
+  },
+  "env": [
+    "ANTUMI_GITLAB_TOKEN"
+  ]
+}

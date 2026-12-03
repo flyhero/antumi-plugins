@@ -1,0 +1,22 @@
+{
+  "name": "antumi-plugin-gitlab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "node ../../scripts/build.mjs gitlab",
+    "check": "npm run typecheck && npm test && npm run build"
+  },
+  "dependencies": {
+    "@antumi/plugin-sdk": "file:../../vendor/antumi-plugin-sdk-0.8.0.tgz",
+    "hast-util-from-html": "2.1.0",
+    "mdast-util-from-markdown": "2.1.0",
+    "zod": "4.6.7"
+  }
+}
