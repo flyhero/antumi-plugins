@@ -484,7 +484,9 @@ export class GitLabClient implements GitLabApi {
         method,
         headers: {
           Accept: 'application/json',
-          Authorization: `Bearer ${this.credentials.token}`,
+          // Not `Authorization: Bearer`: GitLab before 12.2 reads that only as an OAuth token and
+          // answers 401 to a personal access token.
+          'PRIVATE-TOKEN': this.credentials.token,
           'User-Agent': 'Antumi',
           ...(body === undefined ? {} : { 'Content-Type': 'application/json' })
         },

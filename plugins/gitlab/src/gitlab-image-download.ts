@@ -41,7 +41,7 @@ async function download(start: string, base: URL, token: string, abort: AbortSig
     let response: Response
     try {
       response = await fetchImpl(url.href, {
-        headers: { Accept: 'image/png,image/jpeg,image/gif,image/webp,application/octet-stream', 'User-Agent': 'Antumi', ...(url.origin === base.origin ? { Authorization: `Bearer ${token}` } : {}) },
+        headers: { Accept: 'image/png,image/jpeg,image/gif,image/webp,application/octet-stream', 'User-Agent': 'Antumi', ...(url.origin === base.origin ? { 'PRIVATE-TOKEN': token } : {}) },
         redirect: 'manual', signal: abort
       })
     } catch {

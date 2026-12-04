@@ -6,12 +6,12 @@ const base = 'https://example.com/gitlab'
 const image = { id: 'x', name: 'shot', project: 'group/sub/project', secret: 'e347c11f3d02db441cb670dd122b111d', filename: 'a b.png' }
 const png = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0])
 const signal = new AbortController().signal
-type Call = { url: string; authorization: string | null; redirect: string | undefined }
+type Call = { url: string; token: string | null; redirect: string | undefined }
 
 function recorder(reply: (url: string, index: number) => Response) {
   const calls: Call[] = []
   const fetcher: typeof fetch = async (url, init) => {
-    calls.push({ url: String(url), authorization: new Headers(init?.headers).get('authorization'), redirect: init?.redirect })
+    calls.push({ url: String(url), token: new Headers(init?.headers).get('private-token'), redirect: init?.redirect })
     return reply(String(url), calls.length - 1)
   }
   return { fetcher, calls }
@@ -23,7 +23,7 @@ describe('GitLab image download', () => {
     expect(await downloadGitLabImage(base, image, 'secret', signal, fetcher)).toEqual(Buffer.from(png))
     expect(calls).toEqual([{
       url: 'https://example.com/gitlab/api/v4/projects/group%2Fsub%2Fproject/uploads/e347c11f3d02db441cb670dd122b111d/a%20b.png',
-      authorization: 'Bearer secret', redirect: 'manual'
+      token: 'secret', redirect: 'manual'
     }])
   })
 
@@ -49,7 +49,7 @@ describe('GitLab image download', () => {
       ? new Response(null, { status: 302, headers: { location: 'https://bucket.s3.example/uploads/a.png?X-Amz-Signature=s' } })
       : new Response(png, { headers: { 'content-type': 'image/png' } }))
     await downloadGitLabImage(base, image, 'secret', signal, fetcher)
-    expect(calls.map((call) => call.authorization)).toEqual(['Bearer secret', null])
+    expect(calls.map((call) => call.token)).toEqual(['secret', null])
     expect(calls.every((call) => call.redirect === 'manual')).toBe(true)
   })
 
@@ -67,8 +67,8 @@ describe('GitLab image download', () => {
   it('lets an http instance redirect to its http object storage', async () => {
     const { fetcher, calls } = recorder((_url, index) => index === 0 ? new Response(null, { status: 302, headers: { location: 'http://minio.intra:9000/a.png' } }) : new Response(png))
     await downloadGitLabImage('http://gitlab.intra', image, 'secret', signal, fetcher)
-    expect(calls.map((call) => [call.url, call.authorization])).toEqual([
-      ['http://gitlab.intra/api/v4/projects/group%2Fsub%2Fproject/uploads/e347c11f3d02db441cb670dd122b111d/a%20b.png', 'Bearer secret'],
+    expect(calls.map((call) => [call.url, call.token])).toEqual([
+      ['http://gitlab.intra/api/v4/projects/group%2Fsub%2Fproject/uploads/e347c11f3d02db441cb670dd122b111d/a%20b.png', 'secret'],
       ['http://minio.intra:9000/a.png', null]
     ])
   })

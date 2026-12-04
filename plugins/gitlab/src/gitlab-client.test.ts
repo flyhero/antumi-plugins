@@ -43,11 +43,12 @@ const assigned = parseQuery(undefined)
 const paths = (calls: { url: URL }[]) => calls.map((call) => call.url.pathname)
 
 describe('GitLabClient', () => {
-  it('sends the token as a bearer token to the instance API only, never following redirects', async () => {
+  it('sends the token in PRIVATE-TOKEN, which every GitLab version takes, never following redirects', async () => {
     const { fetch, calls } = fakeFetch((url) => (url.pathname === '/gitlab/api/v4/user' ? json({ id: 1, username: 'qingfei' }) : undefined))
     expect(await new GitLabClient(base, credentials, fetch).myself(signal)).toMatchObject({ username: 'qingfei' })
     expect(calls[0]?.url.href).toBe('https://example.com/gitlab/api/v4/user')
-    expect(calls[0]?.headers.get('authorization')).toBe('Bearer secret')
+    expect(calls[0]?.headers.get('private-token')).toBe('secret')
+    expect(calls[0]?.headers.has('authorization')).toBe(false)
     expect(calls[0]?.redirect).toBe('manual')
   })
 
