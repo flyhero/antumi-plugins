@@ -1,0 +1,199 @@
+{
+  "id": "antumi.cnb",
+  "version": "0.1.0",
+  "engines": {
+    "antumi": ">=0.22.3 <1.0.0"
+  },
+  "contributes": {
+    "sources": [
+      {
+        "id": "cnb",
+        "name": "CNB",
+        "settings": [
+          {
+            "key": "baseUrl",
+            "type": "url",
+            "label": "CNB 站点地址",
+            "required": true,
+            "default": "https://cnb.cool",
+            "bindsCredential": true,
+            "mono": true,
+            "hint": "支持公共云或自建站点，可包含端口和部署子目录。修改地址后需重新登录。",
+            "translations": {
+              "en": {
+                "label": "CNB site URL",
+                "hint": "Public cloud or a self-hosted site, with an optional port and deployment path. Changing it requires signing in again."
+              }
+            }
+          },
+          {
+            "key": "apiBaseUrl",
+            "type": "url",
+            "label": "API 地址",
+            "required": false,
+            "bindsCredential": true,
+            "mono": true,
+            "placeholder": "https://api.cnb.cool",
+            "hint": "公共云留空使用 api.cnb.cool；自建站点留空使用站点地址。API 在独立域名或 /api 等路径时，请填写完整地址。",
+            "translations": {
+              "en": {
+                "label": "API URL",
+                "hint": "Public cloud defaults to api.cnb.cool; self-hosted sites default to the site URL. Set the full URL if your API uses a separate domain or path."
+              }
+            }
+          },
+          {
+            "key": "repository",
+            "type": "text",
+            "label": "仓库",
+            "required": false,
+            "placeholder": "group/repository",
+            "mono": true,
+            "hint": "可填仓库路径或当前站点的仓库链接；留空跨仓库同步与自己相关的 Issue。",
+            "translations": {
+              "en": {
+                "label": "Repository",
+                "hint": "A repository path or repository URL on this site; leave empty for your issues across repositories."
+              }
+            }
+          },
+          {
+            "key": "scope",
+            "type": "select",
+            "label": "事项范围",
+            "required": true,
+            "default": "assigned",
+            "options": [
+              {
+                "value": "assigned",
+                "label": "分配给我",
+                "translations": {
+                  "en": {
+                    "label": "Assigned to me"
+                  }
+                }
+              },
+              {
+                "value": "created",
+                "label": "我创建的",
+                "translations": {
+                  "en": {
+                    "label": "Created by me"
+                  }
+                }
+              },
+              {
+                "value": "all",
+                "label": "仓库内全部",
+                "translations": {
+                  "en": {
+                    "label": "All in the repository"
+                  }
+                }
+              }
+            ],
+            "hint": "选择「仓库内全部」时需要填写仓库。",
+            "translations": {
+              "en": {
+                "label": "Scope",
+                "hint": "A repository is required for all issues."
+              }
+            }
+          },
+          {
+            "key": "state",
+            "type": "select",
+            "label": "状态",
+            "required": true,
+            "default": "open",
+            "options": [
+              {
+                "value": "open",
+                "label": "打开",
+                "translations": {
+                  "en": {
+                    "label": "Open"
+                  }
+                }
+              },
+              {
+                "value": "closed",
+                "label": "关闭",
+                "translations": {
+                  "en": {
+                    "label": "Closed"
+                  }
+                }
+              }
+            ],
+            "translations": {
+              "en": {
+                "label": "State"
+              }
+            }
+          },
+          {
+            "key": "labels",
+            "type": "text",
+            "label": "标签",
+            "required": false,
+            "placeholder": "bug,feature",
+            "hint": "用英文逗号分隔，匹配任意一个标签；留空不限制。",
+            "translations": {
+              "en": {
+                "label": "Labels",
+                "hint": "Comma-separated labels; matches any label. Leave empty for all labels."
+              }
+            }
+          },
+          {
+            "key": "query",
+            "type": "text",
+            "label": "高级筛选参数",
+            "required": false,
+            "mono": true,
+            "placeholder": "filter=assigned&state=open&priority=P1",
+            "hint": "CNB Issues API 参数，用 & 连接；同名参数覆盖上面的筛选。分页和排序由插件管理。",
+            "translations": {
+              "en": {
+                "label": "Advanced query",
+                "hint": "CNB Issues API parameters joined by &; overrides the filters above. Pagination and sorting are managed by the plugin."
+              }
+            }
+          }
+        ],
+        "commentSync": 1,
+        "writeback": 1,
+        "commentMentions": 1,
+        "writebackRules": {
+          "start": false,
+          "review": false,
+          "done": {
+            "presets": [
+              {
+                "value": "closed",
+                "label": "关闭 Issue",
+                "translations": {
+                  "en": {
+                    "label": "Close the issue"
+                  }
+                }
+              }
+            ],
+            "custom": false,
+            "hint": "CNB Issue 只有打开和关闭状态，开始执行、提交验收时不自动改状态。"
+          }
+        }
+      }
+    ]
+  },
+  "entry": {
+    "runtime": "node",
+    "main": "main.mjs"
+  },
+  "env": [
+    "ANTUMI_CNB_TOKEN",
+    "ANTUMI_CNB_BASE_URL",
+    "ANTUMI_CNB_API_BASE_URL"
+  ]
+}

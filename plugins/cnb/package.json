@@ -1,0 +1,21 @@
+{
+  "name": "antumi-plugin-cnb",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "node ../../scripts/build.mjs cnb && npm run test:package",
+    "check": "npm run typecheck && npm test && npm run build",
+    "test:package": "node scripts/verify.mjs && node scripts/verify-operations.mjs"
+  },
+  "dependencies": {
+    "@antumi/plugin-sdk": "file:../../vendor/antumi-plugin-sdk-0.8.0.tgz",
+    "zod": "4.6.7"
+  }
+}
