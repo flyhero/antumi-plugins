@@ -10,7 +10,7 @@
 - 写回 TAPD：0.1.0 不做。0.2.0 起按 SDK 0.5.0 的来源回写协议支持流转状态（`GET /workflows/all_transitions` 取当前状态的下一步，`POST /stories|bugs|tasks` 写 `status`）和发评论（`POST /comments`，Markdown 转 HTML），见 README「回写」。
 - 公司 API 账号（Basic）和开放平台应用 OAuth：前者要公司管理员在企业版里开通，后者 token 2 小时过期，而 `list`、`fetch` 交不回新凭据。
 - 私有部署和腾讯内网版（`tapd.woa.com`、`apiv2.tapd.tencent.com`）：只接受 `api.tapd.cn`，Token 不会被发到任意地址。有人提出再加。
-- 下载附件和图片：v1 在快照里列出附件名和返回 TAPD 查看的链接，图片随第二期的 `image` 一起做（见第 9 节）。
+- 下载附件：快照里只列附件名和返回 TAPD 查看的链接。描述和评论里粘贴的图片从 0.6.0 起下载（见第 7 节）。
 
 主仓库不用改。插件放在 `flyhero/antumi-plugins` 的 `plugins/tapd`。发版后，主仓库在 `plugins-recommended.json` 加一条推荐，`CHANGELOG.md` 和 `docs/PLUGINS.md` 各加一行。
 
@@ -59,6 +59,7 @@
 | `GET /workflows/last_steps` | 工作流的结束状态，用于判断「已完成」 | `workspace_id`、`system` | **待确认**是否存在、返回格式 |
 | `GET /comments` | 评论 | `workspace_id`、`entry_type=stories\|bug\|tasks`、`entry_id`、`limit`、`page`、`order` | `{"Comment": {id, description, author, created, modified}}` |
 | `GET /attachments` | 附件清单 | `workspace_id`、`type`、`entry_id` | `{"Attachment": {id, filename, …}}` |
+| `GET /files/get_image` | 富文本里一张图片的下载地址 | `workspace_id`、`image_path`（如 `/tfl/captures/…`） | `{"Attachment": {type, value, workspace_id, filename, download_url}}`，地址 300 秒有效（[文档](https://open.tapd.cn/document/api-doc/API文档/api_reference/attachment/get_image.html)） |
 
 查询写法（OD `使用必读`）：
 - 时间用 `<`、`>`、`~`，如 `modified=>2026-01-01 00:00:00`。
@@ -138,14 +139,16 @@
 - 快照（Markdown，最多 50,000 字符）：
   - 标题行
   - 状态、类型、优先级、处理人、创建人、迭代、创建和更新时间
-  - 描述（HTML 转 Markdown，图片保留成链接）
+  - 描述（HTML 转 Markdown，图片写成「（图片 1）」这样的说明，见下）
   - 附件清单：文件名，加一句「在 TAPD 查看」的原始链接
   - 最近评论（作者、时间、正文）
+- 图片：描述和快照里最近评论中 TAPD 自己的图片（`/tfl/…` 路径，或 `www.tapd.cn`、`tapd.cn` 上的这种路径）按出现顺序去重，最多 20 张，逐张调 `/files/get_image` 取下载地址，再不带令牌下载（只走 https，最多 3 次重定向，单张 10 MiB、合计 50 MiB，只收 PNG、JPEG、GIF、WebP，30 秒超时，全部图片最多 60 秒），放进 `images`。正文里下载到的图片写成「（图片 n）」，n 是它在 `images` 里的序号；没下载到的写「（图片未能下载）」，超出数量或大小的写「（图片未下载：超出数量或大小限制）」。别的网站的图片不下载，写成「[图片：说明](地址)」链接。`fetch` 收到 `images: false` 时不下载，返回 `images: []` 和 `imagesDeferred`。一张图片失败不影响拉取。
+- 评论同步时每条评论用 `images` 列出它的 TAPD 图片（`id` 是图片路径），正文按本条评论编号；Antumi 要图片时调 `image()`，它校验路径后到事项所在项目调 `get_image`。
 - 评论同步：评论 `id` 稳定，`fetch` 返回 `commentState` 作为基线，`comments` 用 SDK 的 `commentPage` 分页补拉。评论的 `url` 用事项链接。评论的 `authorId` 是 `author`（昵称）去掉首尾空白，和 `transitions()` 的 `viewer`、`assignees`、`reporter` 同一种 ID，空则不报；不报 `bot`（接口没有可靠信号），不声明 `commentMentions`（@ 的写法和通知效果未确认）。
 
 ## 8. 客户端细节与安全
 
-- 只请求 `https://api.tapd.cn`，不跟随重定向。每次请求超时 15 秒，响应最多 5 MiB，同禅道。
+- 令牌只发给 `https://api.tapd.cn`，不跟随重定向。图片的下载地址由 `get_image` 返回，带签名，下载时不带令牌。每次请求超时 15 秒，响应最多 5 MiB，同禅道。
 - 所有请求串行发送。遇到 429、500、502、503 时退避重试，最多 2 次（1 秒、3 秒）；重试后仍是 429，提示「TAPD 接口限流，请稍后再试」。
 - 错误映射：401，以及 `info` 提到 access token 的 422，都是 `auth-failed`；403 是 `forbidden`；404 是 `not-found`；其余是 `request-failed`。
 - 错误信息带上信封里的 `info`（其中的令牌替换成 `***`，最多 200 字符）和 `request_id`，方便向 TAPD 报障；不带完整的响应正文。
@@ -153,6 +156,9 @@
   - `tapd-client.ts`：请求、信封、各个接口
   - `tapd-status.ts`：状态映射和归类
   - `tapd-url.ts`：项目地址解析、事项地址解析、链接拼接
+  - `tapd-markdown.ts`：TAPD 的 HTML 转 Markdown
+  - `tapd-images.ts`：富文本里的图片和正文里的图片说明
+  - `tapd-image-download.ts`：按签名地址下载图片
   - `tapd-source.ts`：插件接口
 
 ## 9. 还需要真实账号确认的
@@ -170,7 +176,8 @@
 | 缺陷评论的 `entry_type` | `bug`、`bug_remark` 都查 | 只留有数据的那个，省一次请求 |
 | 拉列表不传 `fields` 时 `description` 是否返回 | 不返回，详情时单独取 | 已兼容两种情况 |
 | 个人令牌的有效期 | 长期有效，或到期时间由用户自选 | 过期时提示重新登录（无效令牌返回 422 已实测） |
-| 附件下载 `/attachments/down` 和 `/files/get_image` | 返回 300 秒有效的下载地址，地址在 TAPD 自己的域名 | 第二期再定；v1 只列清单 |
+| 图片下载 `/files/get_image` | 按文档实现：个人令牌能调，返回 `Attachment.download_url`，不带令牌能下载，内容是图片 | 下载失败的图片在正文里注明，事项照常拉取 |
+| 附件下载 `/attachments/down` | 返回 300 秒有效的下载地址 | 只列清单 |
 | 轻量项目的列表和链接 | 接口相同，链接用 `tapd_fe` 格式 | 仍用 `prong` 链接 |
 
 **我们自己需要一个 TAPD 账号**来联调，免费版即可。
@@ -190,7 +197,7 @@
   2. 真实账号联调，修正第 9 节的各项
   3. 打 `tapd-v0.1.0` 标签发布
   4. 主仓库加推荐条目、CHANGELOG 和 PLUGINS.md
-  5. 第二期：附件图片（`image`）；回写评论和流转状态要先扩 SDK
+  5. 第二期：回写评论和流转状态要先扩 SDK（0.2.0 已做）；描述和评论里的图片（0.6.0 已做）
 
 ## 11. 归属事实（0.4.0）
 

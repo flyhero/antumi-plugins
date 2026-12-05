@@ -220,7 +220,8 @@ describe('TAPD client', () => {
     const issue = await client.issue([ws], 'story', storyId, signal)
     expect(issue.markdown).toContain(`# story-${storyId} Story ${storyId}`)
     expect(issue.markdown).toContain('处理人：ann、bob')
-    expect(issue.markdown).toContain('![](https://www.tapd.cn/tfl/captures/a.png)')
+    // No get_image route here: the image is noted, the item still comes.
+    expect(issue.markdown).toContain('Steps （图片未能下载）')
     expect(issue.markdown).toContain('- log.txt')
     expect(issue.markdown.indexOf('First')).toBeLessThan(issue.markdown.indexOf('Second'))
     expect(issue.markdown).not.toContain('<p>')

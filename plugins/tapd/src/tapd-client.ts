@@ -1,14 +1,16 @@
 import { setTimeout as delay } from 'node:timers/promises'
 import { z } from 'zod'
-import TurndownService from 'turndown'
 import {
-  commentPage, commentState, MAX_ISSUE_TITLE_LENGTH, MAX_SNAPSHOT_LENGTH, SourceComment, SourceError,
+  commentPage, commentState, MAX_ISSUE_TITLE_LENGTH, MAX_SNAPSHOT_LENGTH, MAX_SOURCE_IMAGE_BYTES, MAX_TASK_IMAGES, SourceComment, SourceError,
   type SourceCommentOptions, type SourceCommentPage, type SourceCommentResult, type SourceIssue, type SourceIssueDetail, type SourceSettings,
   type SourceStatusResult, type SourceTransitions, type SourceUser
 } from '@antumi/plugin-sdk'
 import { markdownToHtml } from './tapd-html.js'
+import { downloadImage } from './tapd-image-download.js'
+import { commentImages, findImages, imageNotes, type ImageOutcome, type TapdImage } from './tapd-images.js'
+import { toMarkdown } from './tapd-markdown.js'
 import { category, priorityName, TASK_LAST_STEPS, TASK_STATUSES, typeName } from './tapd-status.js'
-import { API, itemKey, itemUrl, parseWorkspaces, WEB, type ItemKind } from './tapd-url.js'
+import { API, itemKey, itemUrl, parseWorkspaces, type ItemKind } from './tapd-url.js'
 
 const Text = z.union([z.string(), z.number()]).nullish().transform((value) => value == null ? '' : String(value))
 // A person field TAPD left out says nothing about who it is; one it sent empty says no one.
@@ -36,6 +38,8 @@ function step(row: unknown): z.infer<typeof Step> | null {
   const wrapped = z.record(z.string(), Step).safeParse(row)
   return wrapped.success ? Object.values(wrapped.data)[0] ?? null : null
 }
+// The download link get_image hands out; documented wrapped in Attachment, read bare as well.
+const ImageLink = z.union([z.object({ Attachment: z.object({ download_url: z.string() }) }).transform((value) => value.Attachment.download_url), z.object({ download_url: z.string() }).transform((value) => value.download_url)])
 const Posted = z.union([z.object({ Comment: z.object({ id: Id }) }).transform((value) => value.Comment.id), z.object({ id: Id }).transform((value) => value.id)])
 const wrapper: Record<ItemKind, string> = { story: 'Story', bug: 'Bug', task: 'Task' }
 const commentTypes: Record<ItemKind, readonly string[]> = { story: ['stories'], bug: ['bug', 'bug_remark'], task: ['tasks'] }
@@ -45,20 +49,18 @@ const RETRY = new Set([429, 500, 502, 503])
 const DELAYS = [1000, 3000]
 const MAX_BYTES = 5 * 1024 * 1024
 const PAGE = 200
+const IMAGE_BATCH = 3
+const IMAGES_TIMEOUT = 60_000
+const IMAGE_TIMEOUT = 30_000
 
 type Item = z.infer<typeof Item>
 type Wait = (ms: number, signal: AbortSignal) => Promise<void>
 type Space = { id: string, name: string, lightweight: boolean }
 type Statuses = { names: Readonly<Record<string, string>>, lastSteps: ReadonlySet<string> | null }
 type Moves = Pick<SourceTransitions, 'status' | 'statusCategory' | 'options'> & { statuses: Statuses, item: Item }
-
-const markdown = new TurndownService({ headingStyle: 'atx', codeBlockStyle: 'fenced' })
-markdown.remove(['script', 'style', 'iframe'])
-
-// Pasted images and links in descriptions point at TAPD by path.
-function toMarkdown(html: string): string {
-  return markdown.turndown(html.replace(/(<(?:img|a)\b[^>]*?\b(?:src|href)=)(["'])\/(?!\/)/gi, `$1$2${WEB}/`)).trim()
-}
+// A comment as synced, and the HTML a snapshot renders again with the whole item's image numbers.
+type CommentRow = { comment: SourceComment, html: string }
+type Images = { images: { name: string, bytes: Uint8Array }[], outcomes: Map<string, ImageOutcome> }
 
 function parse<T>(schema: z.ZodType<T>, value: unknown): T {
   const result = schema.safeParse(value)
@@ -144,7 +146,8 @@ export class TapdClient {
   }
 
   // Candidates come from workspaceCandidates: an item is looked for in each until one has it.
-  async issue(candidates: readonly string[], kind: ItemKind, id: string, signal: AbortSignal, labelProject = false): Promise<SourceIssueDetail> {
+  // Without images, the images are left for a later fetch and only counted.
+  async issue(candidates: readonly string[], kind: ItemKind, id: string, signal: AbortSignal, labelProject = false, images = true): Promise<SourceIssueDetail> {
     let found: { workspace: string, item: Item } | undefined
     let missing: unknown = new SourceError('not-found', `找不到${typeName[kind]} ${id}`)
     for (const workspace of candidates) {
@@ -162,6 +165,13 @@ export class TapdClient {
     const comments = await this.comments(workspace, kind, id, issue.url, signal).catch((failure: unknown) => { if (signal.aborted) throw failure; return null })
     const files = await this.attachments(workspace, kind, id, signal).catch((failure: unknown) => { if (signal.aborted) throw failure; return null })
     const author = creator(kind, item)
+    const recent = comments?.slice(-20) ?? []
+    const wanted = findImages([description, ...recent.map((row) => row.html)])
+    const fetched: Images = images
+      ? await this.images(workspace, wanted.slice(0, MAX_TASK_IMAGES), signal)
+      : { images: [], outcomes: new Map(wanted.slice(0, MAX_TASK_IMAGES).map((image) => [image.path, 'shown'])) }
+    // Description first, then comments: the order findImages saw them in.
+    const notes = imageNotes((path) => fetched.outcomes.get(path))
     const text = [
       `# ${issue.key} ${issue.title}`,
       [
@@ -170,16 +180,53 @@ export class TapdClient {
         ...(item.created ? [`创建时间：${item.created}`] : []), ...(item.modified ? [`更新时间：${item.modified}`] : []),
         `项目：${space.name || space.id}`
       ].join('\n'),
-      toMarkdown(description),
+      toMarkdown(description, notes),
       ...(files === null ? ['## 附件', '附件未能获取。'] : files.length ? ['## 附件', files.map((file) => `- ${file}`).join('\n'), `在 TAPD 查看附件：${issue.url}`] : []),
-      ...(comments === null ? ['## 评论', '评论未能获取。'] : comments.length ? ['## 最近评论', ...comments.slice(-20).map((comment) => `### ${comment.author} · ${new Date(comment.createdAt).toISOString()}\n\n${comment.markdown}`)] : [])
+      ...(comments === null ? ['## 评论', '评论未能获取。'] : recent.length ? ['## 最近评论', ...recent.map(({ comment, html }) => `### ${comment.author} · ${new Date(comment.createdAt).toISOString()}\n\n${toMarkdown(html, notes).slice(0, 50_000)}`)] : [])
     ].filter(Boolean).join('\n\n')
-    return { ...issue, markdown: text.slice(0, MAX_SNAPSHOT_LENGTH), ...(comments ? { commentState: commentState(comments) } : {}) }
+    return {
+      ...issue, markdown: text.slice(0, MAX_SNAPSHOT_LENGTH), images: fetched.images,
+      ...(images ? {} : { imagesDeferred: Math.min(wanted.length, MAX_TASK_IMAGES) }),
+      ...(comments ? { commentState: commentState(comments.map((row) => row.comment)) } : {})
+    }
+  }
+
+  // One image's bytes: get_image signs a short-lived link, fetched without the token.
+  async image(workspace: string, path: string, signal: AbortSignal): Promise<Uint8Array> {
+    const abort = AbortSignal.any([signal, AbortSignal.timeout(IMAGE_TIMEOUT)])
+    const link = parse(ImageLink, await this.get('/files/get_image', { workspace_id: workspace, image_path: path }, abort))
+    return downloadImage(link, abort, this.fetchImpl)
+  }
+
+  // An image that fails is noted in the text; the item still comes.
+  private async images(workspace: string, wanted: readonly TapdImage[], signal: AbortSignal): Promise<Images> {
+    const fetched = new Map<string, Uint8Array>()
+    const deadline = AbortSignal.any([signal, AbortSignal.timeout(IMAGES_TIMEOUT)])
+    for (let at = 0; at < wanted.length && !deadline.aborted; at += IMAGE_BATCH) {
+      await Promise.all(wanted.slice(at, at + IMAGE_BATCH).map(async (image) => {
+        try { fetched.set(image.path, await this.image(workspace, image.path, deadline)) } catch (failure) {
+          signal.throwIfAborted()
+          console.error(`[antumi-tapd] image ${image.name} not fetched:`, failure instanceof Error ? failure.message : failure)
+        }
+      }))
+    }
+    signal.throwIfAborted()
+    const images: Images['images'] = []
+    const outcomes = new Map<string, ImageOutcome>()
+    let size = 0
+    for (const image of wanted) {
+      const bytes = fetched.get(image.path)
+      const outcome = !bytes ? 'failed' : size + bytes.byteLength > MAX_SOURCE_IMAGE_BYTES ? 'skipped' : 'shown'
+      outcomes.set(image.path, outcome)
+      if (bytes && outcome === 'shown') { images.push({ name: image.name, bytes }); size += bytes.byteLength }
+    }
+    return { images, outcomes }
   }
 
   async commentChanges(workspace: string, kind: ItemKind, id: string, signal: AbortSignal, options: SourceCommentOptions): Promise<SourceCommentPage> {
     const space = await this.workspace(workspace, signal)
-    return commentPage(await this.comments(workspace, kind, id, itemUrl(workspace, kind, id, space.lightweight), signal), options)
+    const rows = await this.comments(workspace, kind, id, itemUrl(workspace, kind, id, space.lightweight), signal)
+    return commentPage(rows.map((row) => row.comment), options)
   }
 
   // Besides the moves: who the item is with and what it is, as TAPD has them now. Facts only, and one
@@ -297,8 +344,8 @@ export class TapdClient {
     return { names, lastSteps }
   }
 
-  private async comments(workspace: string, kind: ItemKind, id: string, url: string, signal: AbortSignal): Promise<SourceComment[]> {
-    const found = new Map<string, SourceComment>()
+  private async comments(workspace: string, kind: ItemKind, id: string, url: string, signal: AbortSignal): Promise<CommentRow[]> {
+    const found = new Map<string, CommentRow>()
     for (const entryType of commentTypes[kind]) {
       for (let page = 1; page <= 5; page++) {
         const rows = parse(z.array(z.object({ Comment })), await this.get('/comments', {
@@ -308,16 +355,21 @@ export class TapdClient {
           const createdAt = time(row.created)
           if (createdAt === null) continue
           const updatedAt = row.modified && row.modified !== row.created ? time(row.modified) : null
-          const body = toMarkdown(row.description)
+          const { images, notes } = commentImages(row.description)
+          const body = toMarkdown(row.description, notes)
           // The author is a nick, as the ids of the viewer and the handlers are.
           const authorId = person(row.author)?.id
-          const comment = SourceComment.safeParse({ id: row.id, author: row.author.slice(0, 500), ...(authorId ? { authorId } : {}), createdAt, updatedAt, url, markdown: body.slice(0, 50_000), truncated: body.length > 50_000 })
-          if (comment.success) found.set(row.id, comment.data)
+          const comment = SourceComment.safeParse({
+            id: row.id, author: row.author.slice(0, 500), ...(authorId ? { authorId } : {}), createdAt, updatedAt, url, markdown: body.slice(0, 50_000), truncated: body.length > 50_000,
+            // An image's id is its path, which image() checks again before asking TAPD.
+            ...(images.length ? { images: images.map((image) => ({ id: image.path, name: image.name })) } : {})
+          })
+          if (comment.success) found.set(row.id, { comment: comment.data, html: row.description })
         }
         if (rows.length < PAGE) break
       }
     }
-    return [...found.values()].sort((a, b) => a.createdAt - b.createdAt)
+    return [...found.values()].sort((a, b) => a.comment.createdAt - b.comment.createdAt)
   }
 
   private async attachments(workspace: string, kind: ItemKind, id: string, signal: AbortSignal): Promise<string[]> {

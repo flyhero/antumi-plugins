@@ -1,5 +1,6 @@
-import { SourceError, type SourceCredential, type SourcePlugin } from '@antumi/plugin-sdk'
+import { SourceError, type SourceCredential, type SourceFetchOptions, type SourcePlugin } from '@antumi/plugin-sdk'
 import { TapdClient } from './tapd-client.js'
+import { imageName, tapdImagePath } from './tapd-images.js'
 import { itemKey, itemKind, itemRef, parseKey, parseWorkspaces, workspaceCandidates } from './tapd-url.js'
 
 function token(credential: SourceCredential): string {
@@ -48,14 +49,21 @@ export function tapdSource(connect = (key: string) => new TapdClient(key)): Sour
       throw new SourceError('auth-failed', 'TAPD 登录失败')
     },
     list: (settings, credential, signal) => connect(token(credential)).list(settings, signal),
-    fetch(settings, credential, key, signal) {
+    fetch(settings, credential, key, signal, options?: SourceFetchOptions) {
       const { kind, id } = parseKey(key)
       const workspaces = parseWorkspaces(settings.workspace ?? '')
-      return connect(token(credential)).issue(workspaceCandidates(id, workspaces), kind, id, signal, workspaces.length > 1)
+      return connect(token(credential)).issue(workspaceCandidates(id, workspaces), kind, id, signal, workspaces.length > 1, options?.images !== false)
     },
     comments(settings, credential, key, signal, options) {
       const { kind, id } = parseKey(key)
       return connect(token(credential)).commentChanges(projectOf(settings, id), kind, id, signal, options)
+    },
+    // A comment's image, by the path comments() listed; TAPD gives it only from the item's project.
+    async image(settings, credential, key, imageId, signal) {
+      const { id } = parseKey(key)
+      const path = tapdImagePath(imageId)
+      if (path === null || path !== imageId) throw new SourceError('not-found', '无效的 TAPD 图片')
+      return { name: imageName(path), bytes: await connect(token(credential)).image(projectOf(settings, id), path, signal) }
     },
     transitions(settings, credential, key, signal) {
       const { kind, id } = parseKey(key)
