@@ -67,9 +67,13 @@ export function zentaoSource(connect = (base: string, key: string) => new Zentao
       return connect(normalizeApiBase(settings.apiBase ?? ''), token(credential)).commentChanges(type, id, signal, options)
     },
     list: (settings, credential, signal) => connect(normalizeApiBase(settings.apiBase ?? ''), token(credential)).list(kind(settings.kind), settings, signal),
-    fetch(settings, credential, key, signal) {
+    fetch(settings, credential, key, signal, options) {
       const [type, id] = item(key)
-      return connect(normalizeApiBase(settings.apiBase ?? ''), token(credential)).issue(type, id, signal)
+      return connect(normalizeApiBase(settings.apiBase ?? ''), token(credential)).issue(type, id, signal, options)
+    },
+    image(settings, credential, key, id, signal) {
+      const [type, itemId] = item(key)
+      return connect(normalizeApiBase(settings.apiBase ?? ''), token(credential)).commentImage(type, itemId, id, signal)
     },
     async transitions(settings, credential, key, signal) {
       const [type, id] = item(key)

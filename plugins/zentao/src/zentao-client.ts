@@ -1,7 +1,8 @@
 import { z } from 'zod'
 import { commentState, commentPage, SourceComment, type SourceCommentOptions, type SourceCommentPage } from '@antumi/plugin-sdk'
-import TurndownService from 'turndown'
-import { MAX_ISSUE_TITLE_LENGTH, MAX_SNAPSHOT_LENGTH, SourceError, type SourceIssue, type SourceIssueDetail, type SourceSettings, type SourceUser } from '@antumi/plugin-sdk'
+import { MAX_ISSUE_TITLE_LENGTH, MAX_SNAPSHOT_LENGTH, MAX_SOURCE_IMAGE_BYTES, MAX_TASK_IMAGES, SourceError, type SourceFetchOptions, type SourceIssue, type SourceIssueDetail, type SourceSettings, type SourceUser } from '@antumi/plugin-sdk'
+import { htmlToMarkdown, imageName, imageSources, imageUrl, otherImage, zentaoImage, type ZentaoImage } from './zentao-images.js'
+import { downloadZentaoImage } from './zentao-image-download.js'
 
 export type ItemKind = 'task' | 'bug' | 'story'
 const Account = z.union([z.string(), z.object({ account: z.string().optional(), realname: z.string().optional() })]).nullish()
@@ -34,8 +35,12 @@ const Page = z.object({
 const Profile = z.object({ profile: z.object({ account: z.string().min(1), realname: z.string().optional() }) })
 export const plural: Record<ItemKind, 'tasks' | 'bugs' | 'stories'> = { task: 'tasks', bug: 'bugs', story: 'stories' }
 export const titles: Record<ItemKind, string> = { task: '任务', bug: 'Bug', story: '需求' }
-const markdown = new TurndownService({ headingStyle: 'atx', codeBlockStyle: 'fenced' })
-markdown.remove(['script', 'style', 'iframe'])
+// What became of each image of a snapshot: sent along, left for a later fetch, failed on the way,
+// or past the count or size limit.
+type ImageOutcome = 'saved' | 'deferred' | 'failed' | 'skipped'
+const IMAGE_CONCURRENCY = 3
+// Antumi gives a fetch 120 seconds; images that are slow past this are noted, not waited for.
+const IMAGES_BUDGET_MS = 60_000
 
 function parse<T>(schema: z.ZodType<T>, value: unknown): T {
   const result = schema.safeParse(value)
@@ -161,34 +166,111 @@ export class ZentaoClient {
     return reply.success && reply.data.id === id ? reply.data.status : (await this.row(kind, id, signal)).status
   }
 
-  async issue(kind: ItemKind, id: string, signal: AbortSignal): Promise<SourceIssueDetail> {
+  async issue(kind: ItemKind, id: string, signal: AbortSignal, options?: SourceFetchOptions): Promise<SourceIssueDetail> {
     const row = await this.row(kind, id, signal)
     const issue = summary(kind, row, this.base)
     const body = kind === 'bug' ? row.steps : kind === 'story' ? row.spec ?? row.desc : row.desc
     const actions = row.actions ? (Array.isArray(row.actions) ? row.actions : Object.values(row.actions)) : []
     const comments = actions.filter((action) => action.comment?.trim()).sort((a, b) => (time(a.date) ?? 0) - (time(b.date) ?? 0)).slice(-20)
-    const text = [
+    const found = this.imagesIn([body ?? '', row.verify ?? '', ...comments.map((action) => action.comment ?? '')])
+    const wanted = found.slice(0, MAX_TASK_IMAGES)
+    const outcomes = new Map<string, ImageOutcome>(found.map((image) => [image.key, 'skipped']))
+    const deferred = options?.images === false
+    if (deferred) for (const image of wanted) outcomes.set(image.key, 'deferred')
+    const images = deferred ? [] : await this.download(wanted, outcomes, issue.key, signal)
+    // Numbered as Antumi lists them, so 「图片 2」 in the text is the second one shown.
+    const number = new Map(wanted.filter((image) => ['saved', 'deferred'].includes(outcomes.get(image.key) ?? '')).map((image, index) => [image.key, index + 1]))
+    const text = (html: string) => htmlToMarkdown(html, (src) => {
+      const image = zentaoImage(src, this.base)
+      if (!image) return otherImage(src, this.base)
+      const outcome = outcomes.get(image.key)
+      if (outcome === 'saved' || outcome === 'deferred') return `（图片 ${number.get(image.key)}）`
+      return outcome === 'failed' ? '（图片未能下载）' : '（图片太大或太多，没有下载）'
+    })
+    const markdown = [
       `# ${issue.key} ${issue.title}`, `状态：${issue.status}`, `指派给：${account(row.assignedTo)}`,
-      markdown.turndown(body ?? ''),
-      ...(row.verify ? ['## 验收标准', markdown.turndown(row.verify)] : []),
-      ...(comments.length ? ['## 最近评论', ...comments.map((action) => `### ${account(action.actor)} · ${action.date ?? ''}\n\n${markdown.turndown(action.comment ?? '')}`)] : [])
+      text(body ?? ''),
+      ...(row.verify ? ['## 验收标准', text(row.verify)] : []),
+      ...(comments.length ? ['## 最近评论', ...comments.map((action) => `### ${account(action.actor)} · ${action.date ?? ''}\n\n${text(action.comment ?? '')}`)] : [])
     ].join('\n\n')
     const structured = this.commentsOf(row, issue.url)
-    return { ...issue, markdown: text.slice(0, MAX_SNAPSHOT_LENGTH), ...(structured ? { commentState: commentState(structured) } : {}) }
+    return {
+      ...issue, markdown: markdown.slice(0, MAX_SNAPSHOT_LENGTH), images, ...(deferred ? { imagesDeferred: wanted.length } : {}),
+      ...(structured ? { commentState: commentState(structured) } : {})
+    }
   }
 
+  // The site's images in some rich text, in reading order, each file once.
+  private imagesIn(fields: readonly string[]): ZentaoImage[] {
+    const found = new Map<string, ZentaoImage>()
+    for (const src of fields.flatMap(imageSources)) {
+      const image = zentaoImage(src, this.base)
+      if (image && !found.has(image.key)) found.set(image.key, image)
+    }
+    return [...found.values()]
+  }
+
+  // One image that fails is reported in the text; the issue still comes in.
+  private async download(wanted: readonly ZentaoImage[], outcomes: Map<string, ImageOutcome>, key: string, signal: AbortSignal) {
+    const fetched = new Map<string, Uint8Array>()
+    const budget = AbortSignal.any([signal, AbortSignal.timeout(IMAGES_BUDGET_MS)])
+    for (const image of wanted) outcomes.set(image.key, 'failed')
+    for (let at = 0; at < wanted.length && !budget.aborted; at += IMAGE_CONCURRENCY) {
+      await Promise.all(wanted.slice(at, at + IMAGE_CONCURRENCY).map(async (image) => {
+        try {
+          fetched.set(image.key, await downloadZentaoImage(image.url, this.base, this.token, budget, this.fetchImpl))
+        } catch (error) {
+          signal.throwIfAborted()
+          console.error(`[antumi-zentao] image ${image.key} of ${key} not fetched:`, error instanceof Error ? error.message : error)
+        }
+      }))
+    }
+    let size = 0
+    const images: { name: string; bytes: Uint8Array }[] = []
+    for (const image of wanted) {
+      const bytes = fetched.get(image.key)
+      if (!bytes) continue
+      if (size + bytes.byteLength > MAX_SOURCE_IMAGE_BYTES) { outcomes.set(image.key, 'skipped'); continue }
+      size += bytes.byteLength
+      outcomes.set(image.key, 'saved')
+      images.push({ name: imageName(`图片 ${images.length + 1}`, bytes), bytes })
+    }
+    return images
+  }
+
+  // A comment's images travel by id and are fetched only when the comment goes to an agent.
   private commentsOf(row: z.infer<typeof Row>, url: string): SourceComment[] | null {
     const actions = Array.isArray(row.actions) ? row.actions.map((action) => [action.id, action] as const) : Object.entries(row.actions ?? {})
     const comments: SourceComment[] = []
     for (const [identity, action] of actions) {
       if (!action.comment?.trim()) continue
-      const body = markdown.turndown(action.comment)
-      const parsed = SourceComment.safeParse({ id: action.id ?? identity ?? '', author: account(action.actor), createdAt: time(action.date), updatedAt: null,
-        url, markdown: body.slice(0, 50_000), truncated: body.length > 50_000 })
+      const id = action.id ?? identity ?? ''
+      const images = this.imagesIn([action.comment]).slice(0, MAX_TASK_IMAGES)
+      const number = new Map(images.map((image, index) => [image.key, index + 1]))
+      const body = htmlToMarkdown(action.comment, (src) => {
+        const image = zentaoImage(src, this.base)
+        const at = image && number.get(image.key)
+        return at ? `（图片 ${at}）` : image ? '（图片太大或太多，没有下载）' : otherImage(src, this.base)
+      })
+      const parsed = SourceComment.safeParse({ id, author: account(action.actor), createdAt: time(action.date), updatedAt: null,
+        url, markdown: body.slice(0, 50_000), truncated: body.length > 50_000,
+        ...(images.length ? { images: images.map((image, index) => ({ id: `${id}:${image.key}`, name: `图片 ${index + 1}` })) } : {}) })
       if (!parsed.success) return null
       comments.push(parsed.data)
     }
     return comments
+  }
+
+  // Re-reads the item so an id from Antumi only ever names an image a comment still shows.
+  async commentImage(kind: ItemKind, id: string, imageId: string, signal: AbortSignal): Promise<{ name: string; bytes: Uint8Array }> {
+    const match = /^([^:]{1,100}):((?:file|upload):.+)$/.exec(imageId)
+    if (!match) throw new SourceError('not-found', '无效的禅道评论图片')
+    const row = await this.row(kind, id, signal)
+    const image = this.commentsOf(row, summary(kind, row, this.base).url)?.find((comment) => comment.id === match[1])?.images?.find((candidate) => candidate.id === imageId)
+    const url = image ? imageUrl(match[2] ?? '', this.base) : null
+    if (!image || !url) throw new SourceError('not-found', '禅道评论里已没有这张图片')
+    const bytes = await downloadZentaoImage(url, this.base, this.token, signal, this.fetchImpl)
+    return { name: imageName(image.name, bytes), bytes }
   }
 
   async commentChanges(kind: ItemKind, id: string, signal: AbortSignal, options: SourceCommentOptions): Promise<SourceCommentPage> {
