@@ -13,7 +13,7 @@ export function cnbSource(connect = (key: string, settings: Record<string, strin
     const settings = normalizeSettings(values)
     const value = token(credential)
     const site = siteSettings(settings)
-    // Legacy tokens belong to the original public-cloud site only.
+    // A credential saved without its site counts as the public cloud's.
     const saved = siteSettings({ baseUrl: credential.payload.baseUrl ?? 'https://cnb.cool', apiBaseUrl: credential.payload.apiBaseUrl ?? 'https://api.cnb.cool' })
     if (site.baseUrl !== saved.baseUrl || site.apiBaseUrl !== saved.apiBaseUrl) throw new SourceError('not-configured', 'CNB 站点已变更，请在新站点重新登录')
     return connect(value, settings)

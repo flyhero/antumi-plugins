@@ -128,8 +128,11 @@ export class CnbClient {
       for (const row of rows) {
         let repo = repository
         if (!repo) {
-          try { repo = repositoryPath(row.repo?.path ?? '', this.site.baseUrl) } catch {
-            throw new SourceError('request-failed', 'CNB Issue 缺少有效的仓库路径')
+          // No path at all means an API this plugin does not understand; one odd path must not hide the rest.
+          if (!row.repo?.path) throw new SourceError('request-failed', 'CNB Issue 缺少有效的仓库路径')
+          try { repo = repositoryPath(row.repo.path, this.site.baseUrl) } catch {
+            console.error(`[antumi-cnb] issue ${row.number} skipped: invalid repository path`)
+            continue
           }
         }
         const item = issue(row, repo, this.site.baseUrl)

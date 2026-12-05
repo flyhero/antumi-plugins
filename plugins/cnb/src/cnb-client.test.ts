@@ -27,6 +27,13 @@ describe('CNB API integration', () => {
     expect(options?.redirect).toBe('error')
     expect(options?.signal).toBeInstanceOf(AbortSignal)
   })
+  it('skips a cross-repository issue whose repository path is invalid', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { client } = setup(json([row(1, { repo: { path: 'bad path' } }), row(2, { repo: { path: 'group/repo' } })]))
+    expect((await client.list({}, signal())).map((item) => item.key)).toEqual(['group/repo#2'])
+    expect(error).toHaveBeenCalledOnce()
+    error.mockRestore()
+  })
   it.each([['assigned', 'assignees'], ['created', 'authors']])('filters a selected repository by %s', async (scope, parameter) => {
     const { client, request } = setup(json({ username: 'alice' }), json([row()]))
     await client.list({ repository: 'group/sub/repo', scope }, signal())
