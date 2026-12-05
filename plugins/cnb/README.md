@@ -2,12 +2,11 @@
 
 将腾讯 CNB Issue 同步到 Antumi，导入 Markdown 正文与评论，持续同步新评论，并按用户配置关闭、重开 Issue 或发表评论。
 
-插件 ID：`antumi.cnb`；来源 ID：`cnb`；版本：`0.1.0`；宿主要求：`>=0.22.3 <1.0.0`。
-使用 SDK 0.8.0，保留 `commentSync`、`writeback`、`commentMentions` 和 `writebackRules`。用户已在 Windows Antumi 0.22.4 完成最终包的桌面与真实账号验收。
+支持 cnb.cool 和兼容 Open API 的自建 CNB。要求 Antumi >=0.22.3。
 
 ## 安装与配置
 
-在 Antumi「设置 → 插件 → 从其他位置安装」选择本插件构建产物 `dist/antumi-plugin-cnb-0.1.0.zip`，再在「集成 → CNB」配置站点、筛选和访问令牌。
+在「设置 → 插件」安装 ZIP 或 `dist/plugin` 目录，然后在「设置 → 集成 → CNB」配置站点、筛选和访问令牌。
 
 | 设置 | 说明 |
 | --- | --- |
@@ -60,14 +59,6 @@ npm run check --workspace antumi-plugin-cnb
 npm run build --workspace antumi-plugin-cnb
 ```
 
-本插件有 94 项测试，覆盖站点与凭据绑定、筛选与分页、评论同步及回写。
-构建使用仓库公共脚本，并对实际 ZIP 运行独立进程握手、能力声明校验、JSON-lines 与本地 HTTP 全操作验证。
-构建产物为 `plugins/cnb/dist/antumi-plugin-cnb-0.1.0.zip`；发布使用 `cnb-v0.1.0` 标签，创建标签须另行执行。
-
-开发检查环境为 Ubuntu 26.04、Node 22.22.1。宿主安装器检查使用 Antumi 0.22.5-beta.2 未修改源码；开发侧未使用真实 CNB 账号。
-2026-12-05，用户确认本插件最终 0.1.0 ZIP 在 Windows Antumi 0.22.4 完成验证，并逐项确认安装、登录、Issue 同步、多层组织、私有仓库、>100 条分页、Markdown 与评论导入、增量评论、关闭/重开、发表评论与 @提及，以及内网自建实例。上述真实场景结果来自用户验收，开发侧检查独立记录。
-
-此前个人预研包 `wingood-xu.cnb` 不自动迁移到此身份。若最早个人包已占用 `cnb`，卸载也不会释放来源归属，应用独立测试配置复验。
-已有其他 `antumi.cnb` 包时，更新仍受宿主版本重复及配置兼容检查约束；相同 ID 不保证配置兼容。
+构建产物为 `plugins/cnb/dist/antumi-plugin-cnb-<版本>.zip`，构建时会对 ZIP 做独立进程握手和本地 HTTP 全操作验证。
 
 接口依据：[CNB Open API](https://docs.cnb.cool/zh/develops/openapi.html)、[官方 Swagger](https://api.cnb.cool/swagger.json)、[访问令牌说明](https://docs.cnb.cool/zh/guide/access-token.html)。
