@@ -141,8 +141,8 @@ function summary(kind: ItemKind, row: z.infer<typeof Row>, base: string): Source
 const LIST_BUDGET_MS = 15_000
 // Keep the number of parallel execution requests modest so a big site does not flood ZenTao.
 const EXECUTION_CONCURRENCY = 4
-// Failures that belong to one execution while syncing all executions: skip it and keep the rest.
-const SKIPPABLE_EXECUTION_ERRORS = new Set(['forbidden', 'not-found', 'bad-query', 'request-failed', 'response-too-large'])
+// Failures of one execution that repeat on every sync: skip that execution and keep the rest.
+const SKIPPABLE_EXECUTION_ERRORS = new Set(['forbidden', 'not-found', 'bad-query', 'response-too-large'])
 const NO_ACCESS = '禅道账号没有访问该数据的权限，请在禅道为账号开通对应执行 / 产品的查看权限'
 
 type ListState = { found: Map<string, SourceIssue>; seen: Set<string> }
@@ -180,6 +180,10 @@ export class ZentaoClient {
     return [...state.found.values()].sort(byUpdated).slice(0, 200)
   }
 
+  // Antumi replaces the inbox with each list it gets and drops queued investigations for items that
+  // went missing, while a failed list keeps the previous inbox. So an execution is only skipped for
+  // failures that repeat on every sync (no access, gone, too large); a transient failure or the
+  // budget running out fails the whole list rather than hiding that execution's tasks for a sync.
   private async listAllTasks(settings: SourceSettings, owner: string, mine: boolean, status: string | null, deadline: number, signal: AbortSignal): Promise<SourceIssue[]> {
     const stop = new AbortController()
     const budget = new AbortController()
@@ -195,7 +199,11 @@ export class ZentaoClient {
       let succeeded = 0
       let firstFailure: unknown
       let fatal: unknown
-      let budgetExceeded = budget.signal.aborted
+      const fail = (error: unknown) => {
+        if (fatal === undefined) fatal = error
+        stop.abort()
+        throw fatal
+      }
       const visit = async (id: string) => {
         try {
           const local: ListState = { found: new Map(), seen: new Set() }
@@ -208,39 +216,21 @@ export class ZentaoClient {
           }
           succeeded += 1
         } catch (error) {
-          if (fatal !== undefined) return
+          if (fatal !== undefined) throw fatal
+          if (signal.aborted) fail(error)
+          if (budget.signal.aborted || Date.now() >= deadline) fail(new SourceError('bad-query', tooLarge('task')))
           const code = error instanceof SourceError ? error.code : ''
-          if (signal.aborted || code === 'auth-failed') {
-            fatal = error
-            stop.abort()
-            throw error
-          }
-          if (budget.signal.aborted || Date.now() >= deadline) { budgetExceeded = true; return }
-          if (!SKIPPABLE_EXECUTION_ERRORS.has(code)) {
-            fatal = error
-            stop.abort()
-            throw error
-          }
+          if (!SKIPPABLE_EXECUTION_ERRORS.has(code)) fail(error)
           if (firstFailure === undefined) firstFailure = error
           console.error(`[antumi-zentao] execution ${id} skipped: ${error instanceof Error ? error.message : String(error)}`)
         }
       }
       for (let at = 0; at < ids.length; at += EXECUTION_CONCURRENCY) {
-        if (budgetExceeded || Date.now() >= deadline) {
-          if (at === 0 && succeeded === 0) throw new SourceError('bad-query', tooLarge('task'))
-          console.error(`[antumi-zentao] task list budget reached after ${at} of ${ids.length} executions`)
-          break
-        }
+        if (budget.signal.aborted || Date.now() >= deadline) throw new SourceError('bad-query', tooLarge('task'))
         await Promise.all(ids.slice(at, at + EXECUTION_CONCURRENCY).map(visit))
         trimFound(state.found)
-        if (budgetExceeded) {
-          if (succeeded === 0) throw new SourceError('bad-query', tooLarge('task'))
-          console.error(`[antumi-zentao] task list budget reached after ${at + Math.min(ids.length - at, EXECUTION_CONCURRENCY)} of ${ids.length} executions`)
-          break
-        }
       }
       if (succeeded === 0 && firstFailure !== undefined) throw firstFailure
-      if (succeeded === 0 && ids.length > 0 && budgetExceeded) throw new SourceError('bad-query', tooLarge('task'))
       return [...state.found.values()].sort(compareIssues).slice(0, 200)
     } finally {
       if (timer !== undefined) clearTimeout(timer)

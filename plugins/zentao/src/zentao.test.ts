@@ -170,7 +170,7 @@ describe('ZenTao source', () => {
     } finally { vi.useRealTimers() }
   })
 
-  it('returns completed executions when the budget aborts a slow sibling request', async () => {
+  it('fails the list instead of returning part of it when the budget aborts a slow sibling request', async () => {
     vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
     try {
       let slowSignal: AbortSignal | null | undefined
@@ -185,9 +185,9 @@ describe('ZenTao source', () => {
         }
         return Promise.reject(new Error(`unexpected ${url}`))
       })
-      const pending = new ZentaoClient(base, 'token', fetcher).list('task', { scopeId: '', assignee: '@me', state: 'active' }, signal)
+      const pending = expect(new ZentaoClient(base, 'token', fetcher).list('task', { scopeId: '', assignee: '@me', state: 'active' }, signal)).rejects.toMatchObject({ code: 'bad-query' })
       await vi.advanceTimersByTimeAsync(15_000)
-      expect((await pending).map((issue) => issue.key)).toEqual(['task-12'])
+      await pending
       expect(slowSignal?.aborted).toBe(true)
     } finally { vi.useRealTimers() }
   })
@@ -209,7 +209,7 @@ describe('ZenTao source', () => {
     } finally { logged.mockRestore() }
   })
 
-  it('treats a broken response stream as one failed execution', async () => {
+  it('fails the whole list on a transient failure so Antumi keeps the previous inbox', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
     try {
       const fetcher = vi.fn<typeof fetch>().mockImplementation(async (input) => {
@@ -220,8 +220,7 @@ describe('ZenTao source', () => {
         if (url.startsWith(`${base}/executions/43/tasks?`)) return Response.json({ page: 1, limit: 100, total: 1, tasks: [{ ...row, id: 44 }] })
         throw new Error(`unexpected ${url}`)
       })
-      const issues = await new ZentaoClient(base, 'token', fetcher).list('task', { scopeId: '', assignee: '@me', state: 'active' }, signal)
-      expect(issues.map((issue) => issue.key)).toEqual(['task-44'])
+      await expect(new ZentaoClient(base, 'token', fetcher).list('task', { scopeId: '', assignee: '@me', state: 'active' }, signal)).rejects.toMatchObject({ code: 'request-failed' })
     } finally { logged.mockRestore() }
   })
 
