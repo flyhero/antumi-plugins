@@ -16,7 +16,7 @@ const Row = z.object({
   deleted: z.union([z.boolean(), z.number(), z.string()]).optional(),
   // Task fields the status moves need: hours to report, and whether it is a parent task.
   left: Hours, estimate: Hours, consumed: Hours, realStarted: z.string().nullish(),
-  isParent: z.union([z.boolean(), z.number(), z.string()]).optional(), parent: z.union([z.number(), z.string()]).nullish(),
+  isParent: z.union([z.boolean(), z.number(), z.string()]).optional(), parent: z.union([z.number(), z.string(), z.array(z.unknown())]).nullish(),
   // Whose the item is and where it sits. Antumi can do without them, so a shape this does not know
   // reads as not given rather than failing the sync.
   openedBy: Account.catch(undefined), mode: z.string().nullish().catch(undefined), team: z.unknown().optional(),
@@ -31,6 +31,15 @@ export type ZentaoRow = z.infer<typeof Row>
 const Page = z.object({
   page: z.coerce.number().int().positive(), total: z.coerce.number().int().nonnegative(), limit: z.coerce.number().int().positive(),
   tasks: z.array(Row).optional(), bugs: z.array(Row).optional(), stories: z.array(Row).optional()
+})
+const Deleted = z.union([z.boolean(), z.number(), z.string()]).optional()
+const ProjectPage = z.object({
+  page: z.coerce.number().int().positive(), total: z.coerce.number().int().nonnegative(), limit: z.coerce.number().int().positive(),
+  projects: z.array(z.object({ id: Id, deleted: Deleted }))
+})
+const ExecutionPage = z.object({
+  page: z.coerce.number().int().positive(), total: z.coerce.number().int().nonnegative(), limit: z.coerce.number().int().positive(),
+  executions: z.array(z.object({ id: Id, deleted: Deleted }))
 })
 const Profile = z.object({ profile: z.object({ account: z.string().min(1), realname: z.string().optional() }) })
 export const plural: Record<ItemKind, 'tasks' | 'bugs' | 'stories'> = { task: 'tasks', bug: 'bugs', story: 'stories' }
@@ -91,7 +100,11 @@ export function category(kind: ItemKind, state: string): SourceIssue['statusCate
 }
 
 function tooLarge(kind: ItemKind): string {
-  return kind === 'task' ? '执行下任务过多，请把「指派给」设为 @me，或把状态范围设为「未完成」' : '同步范围过大或分页异常，请缩小产品范围'
+  return kind === 'task' ? '任务范围过大或分页异常，请把「指派给」设为 @me、状态范围设为「未完成」，或填写具体执行 ID' : '同步范围过大或分页异常，请缩小产品范围'
+}
+
+function deleted(value: z.infer<typeof Deleted>): boolean {
+  return value === true || value === 1 || value === '1'
 }
 
 function summary(kind: ItemKind, row: z.infer<typeof Row>, base: string): SourceIssue {
@@ -110,7 +123,13 @@ function summary(kind: ItemKind, row: z.infer<typeof Row>, base: string): Source
 
 // Antumi gives a list 20 seconds; past this, say the scope is too large rather than time out.
 const LIST_BUDGET_MS = 15_000
+// Keep the number of parallel execution requests modest so a big site does not flood ZenTao.
+const EXECUTION_CONCURRENCY = 4
 const NO_ACCESS = '禅道账号没有访问该数据的权限，请在禅道为账号开通对应执行 / 产品的查看权限'
+
+async function eachLimit<T>(items: readonly T[], limit: number, task: (item: T) => Promise<void>): Promise<void> {
+  for (let at = 0; at < items.length; at += limit) await Promise.all(items.slice(at, at + limit).map(task))
+}
 
 export class ZentaoClient {
   constructor(private readonly base: string, private readonly token: string, private readonly fetchImpl: typeof fetch = fetch) {}
@@ -126,10 +145,22 @@ export class ZentaoClient {
     const mine = kind === 'task' && !!owner && (settings.assignee === '@me' || owner === (await this.profile(signal)).account)
     const status = kind !== 'task' ? null : mine ? 'assignedtome' : settings.state !== 'all' ? 'undone' : null
     const collection = plural[kind]
-    const path = kind === 'task' ? `/executions/${settings.scopeId}/tasks` : `/products/${settings.scopeId}/${collection}`
-    const found = new Map<string, SourceIssue>()
-    const seen = new Set<string>()
     const deadline = Date.now() + LIST_BUDGET_MS
+    // An empty execution ID on a task source means every visible execution; bugs and stories still
+    // belong to one product. Enumerating executions also keeps the single-execution path unchanged.
+    const paths = kind === 'task' && !settings.scopeId
+      ? (await this.executionIds(signal, deadline)).map((id) => `/executions/${id}/tasks`)
+      : [kind === 'task' ? `/executions/${settings.scopeId}/tasks` : `/products/${settings.scopeId}/${collection}`]
+    const state = { found: new Map<string, SourceIssue>(), seen: new Set<string>(), scanned: 0 }
+    for (let at = 0; at < paths.length && state.found.size < 200; at += EXECUTION_CONCURRENCY) {
+      if (at > 0 && Date.now() > deadline) throw new SourceError('bad-query', tooLarge(kind))
+      await Promise.all(paths.slice(at, at + EXECUTION_CONCURRENCY).map((path) => this.collectPath(kind, path, settings, owner, mine, status, state, deadline, signal)))
+    }
+    return [...state.found.values()].sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0)).slice(0, 200)
+  }
+
+  private async collectPath(kind: ItemKind, path: string, settings: SourceSettings, owner: string | undefined, mine: boolean, status: string | null, state: { found: Map<string, SourceIssue>; seen: Set<string>; scanned: number }, deadline: number, signal: AbortSignal): Promise<void> {
+    const collection = plural[kind]
     for (let page = 1; page <= 20; page++) {
       if (page > 1 && Date.now() > deadline) throw new SourceError('bad-query', tooLarge(kind))
       const params = new URLSearchParams({ page: String(page), limit: '100', order: 'id_desc', ...(status ? { status } : {}) })
@@ -137,19 +168,48 @@ export class ZentaoClient {
       const rows = data[collection]
       if (data.page !== page || !Array.isArray(rows)) throw new SourceError('request-failed', '禅道返回了无效的分页信息')
       const items = parse(z.array(Row), rows)
+      state.scanned += items.length
+      if (state.scanned > 2000) throw new SourceError('bad-query', tooLarge(kind))
       for (const row of items) {
-        if (seen.has(row.id)) continue
-        seen.add(row.id)
-        if (row.deleted === true || row.deleted === 1 || row.deleted === '1') continue
+        if (state.seen.has(row.id)) continue
+        state.seen.add(row.id)
+        if (deleted(row.deleted)) continue
         if (owner && !mine && account(row.assignedTo) !== owner) continue
         const issue = summary(kind, row, this.base)
         if (settings.state !== 'all' && issue.statusCategory === 'done') continue
-        found.set(issue.key, issue)
+        state.found.set(issue.key, issue)
       }
-      if (found.size >= 200 || page * data.limit >= data.total) break
-      if (!items.length || (page === 20)) throw new SourceError('bad-query', tooLarge(kind))
+      if (state.found.size >= 200 || page * data.limit >= data.total) break
+      if (!items.length || page === 20) throw new SourceError('bad-query', tooLarge(kind))
     }
-    return [...found.values()].sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0)).slice(0, 200)
+  }
+
+  // Projects and their executions are the only way the API exposes all executions of an account.
+  private async executionIds(signal: AbortSignal, deadline: number): Promise<string[]> {
+    const projects: string[] = []
+    for (let page = 1; page <= 20; page++) {
+      if (page > 1 && Date.now() > deadline) throw new SourceError('bad-query', tooLarge('task'))
+      const params = new URLSearchParams({ page: String(page), limit: '100' })
+      const data = parse(ProjectPage, await this.get(`/projects?${params}`, signal))
+      if (data.page !== page) throw new SourceError('request-failed', '禅道返回了无效的分页信息')
+      for (const project of data.projects) if (!deleted(project.deleted)) projects.push(project.id)
+      if (page * data.limit >= data.total) break
+      if (!data.projects.length || page === 20) throw new SourceError('bad-query', tooLarge('task'))
+    }
+    const ids: string[] = []
+    await eachLimit(projects, EXECUTION_CONCURRENCY, async (id) => {
+      if (Date.now() > deadline) throw new SourceError('bad-query', tooLarge('task'))
+      for (let page = 1; page <= 20; page++) {
+        if (page > 1 && Date.now() > deadline) throw new SourceError('bad-query', tooLarge('task'))
+        const params = new URLSearchParams({ page: String(page), limit: '100' })
+        const data = parse(ExecutionPage, await this.get(`/projects/${id}/executions?${params}`, signal))
+        if (data.page !== page) throw new SourceError('request-failed', '禅道返回了无效的分页信息')
+        for (const execution of data.executions) if (!deleted(execution.deleted)) ids.push(execution.id)
+        if (page * data.limit >= data.total) break
+        if (!data.executions.length || page === 20) throw new SourceError('bad-query', tooLarge('task'))
+      }
+    })
+    return ids
   }
 
   async row(kind: ItemKind, id: string, signal: AbortSignal): Promise<ZentaoRow> {

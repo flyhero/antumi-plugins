@@ -12,7 +12,9 @@ describe('ZenTao source', () => {
     for (const url of ['file:///api.php/v1', 'https://user:secret@example.com/api.php/v1', `${base}?token=secret`, 'https://example.com/api.php/v2']) expect(() => normalizeApiBase(url)).toThrow()
     const source = zentaoSource()
     expect(source.normalizeSettings({ apiBase: base, scopeId: ' 42 ' })).toEqual({ apiBase: base, kind: 'task', scopeId: '42', assignee: '@me', state: 'active' })
+    expect(source.normalizeSettings({ apiBase: base, kind: 'task', scopeId: '  ' })).toEqual({ apiBase: base, kind: 'task', scopeId: '', assignee: '@me', state: 'active' })
     expect(() => source.normalizeSettings({ apiBase: base, scopeId: '../42' })).toThrow()
+    expect(() => source.normalizeSettings({ apiBase: base, kind: 'bug', scopeId: '' })).toThrow()
     expect(source.normalizeKey?.(' BUG-12 ')).toBe('bug-12')
     expect(() => source.normalizeKey?.('12')).toThrow()
   })
@@ -35,6 +37,26 @@ describe('ZenTao source', () => {
     expect(issues.find((issue) => issue.key === 'task-12')).toMatchObject({ priority: 'P2', statusCategory: 'doing', url: 'https://example.com/zentao/index.php?m=task&f=view&taskID=12' })
     expect(fetcher.mock.calls[1]?.[0]).toBe(`${base}/executions/42/tasks?page=1&limit=100&order=id_desc&status=assignedtome`)
     expect(fetcher).toHaveBeenCalledTimes(2)
+  })
+
+  it('syncs my tasks from every visible execution when no execution ID is set', async () => {
+    const urls: string[] = []
+    const fetcher = vi.fn<typeof fetch>().mockImplementation(async (input) => {
+      const url = String(input)
+      urls.push(url)
+      if (url.endsWith('/user')) return Response.json({ profile: { account: 'ann' } })
+      if (url.startsWith(`${base}/projects?`)) return Response.json({ page: 1, limit: 100, total: 3, projects: [{ id: 7 }, { id: 8, deleted: true }, { id: 9 }] })
+      if (url.startsWith(`${base}/projects/7/executions?`)) return Response.json({ page: 1, limit: 100, total: 2, executions: [{ id: 42 }, { id: 43 }] })
+      if (url.startsWith(`${base}/projects/9/executions?`)) return Response.json({ page: 1, limit: 100, total: 0, executions: [] })
+      if (url.startsWith(`${base}/executions/42/tasks?`)) return Response.json({ page: 1, limit: 100, total: 1, tasks: [row] })
+      if (url.startsWith(`${base}/executions/43/tasks?`)) return Response.json({ page: 1, limit: 100, total: 2, tasks: [{ ...row, id: 13, status: 'wait' }, { ...row, id: 14, status: 'closed' }] })
+      throw new Error(`unexpected ${url}`)
+    })
+    const issues = await new ZentaoClient(base, 'token', fetcher).list('task', { scopeId: '', assignee: '@me', state: 'active' }, signal)
+    expect(issues.map((issue) => issue.key).sort()).toEqual(['task-12', 'task-13'])
+    expect(urls).toContain(`${base}/executions/42/tasks?page=1&limit=100&order=id_desc&status=assignedtome`)
+    expect(urls).toContain(`${base}/executions/43/tasks?page=1&limit=100&order=id_desc&status=assignedtome`)
+    expect(urls.some((url) => url.includes('/projects/8/executions'))).toBe(false)
   })
 
   it('pages unfinished tasks of another account and filters the assignee locally', async () => {
@@ -77,6 +99,11 @@ describe('ZenTao source', () => {
     const client = new ZentaoClient(base, 'token', fetcher)
     expect(await client.list('bug', { scopeId: '7', state: 'all' }, signal)).toMatchObject([{ key: 'bug-12', statusCategory: 'done' }])
     expect(await client.list('story', { scopeId: '7' }, signal)).toMatchObject([{ key: 'story-12', type: '需求' }])
+  })
+
+  it('accepts stories whose parent field is a list', async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ page: 1, limit: 100, total: 1, stories: [{ ...row, status: 'active', parent: [] }] }))
+    expect(await new ZentaoClient(base, 'token', fetcher).list('story', { scopeId: '7', state: 'all' }, signal)).toMatchObject([{ key: 'story-12' }])
   })
 
   it('says each item\'s type and the execution or product it is in, when ZenTao gives it', async () => {

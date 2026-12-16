@@ -34,7 +34,9 @@ export function zentaoSource(connect = (base: string, key: string) => new Zentao
       const apiBase = normalizeApiBase(values.apiBase ?? '')
       const selected = kind(values.kind || 'task')
       const scopeId = values.scopeId?.trim() ?? ''
-      if (!/^[1-9][0-9]*$/.test(scopeId)) throw new SourceError('invalid-settings', '请填写有效的执行 / 产品 ID')
+      // A task source may leave the execution empty to follow every execution; bugs and stories
+      // still need one product ID.
+      if ((selected !== 'task' || scopeId) && !/^[1-9][0-9]*$/.test(scopeId)) throw new SourceError('invalid-settings', '请填写有效的执行 / 产品 ID')
       const assignee = values.assignee === undefined ? '@me' : values.assignee.trim()
       const state = values.state || 'active'
       if (state !== 'active' && state !== 'all') throw new SourceError('invalid-settings', '不支持的状态范围')
