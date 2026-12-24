@@ -7,12 +7,14 @@ import { isSafePath } from './plugin-archive.mjs'
 import { promptPatternProblem } from './prompt-pattern.mjs'
 
 export const SCOPES = ['tasks:read', 'tasks:write', 'tasks:edit', 'conversations:read', 'conversations:content', 'conversations:send', 'conversations:manage', 'tools:refuse', 'workspace:read', 'sources:read', 'agents:read', 'usage:read', 'routines:run', 'model:quick', 'notify']
-export const KINDS = ['sources', 'pages', 'skills', 'chatCommands', 'mcpServers', 'pets', 'settings', 'events', 'schedules', 'commands', 'menus', 'views', 'mentions', 'promptContext', 'beforeTool', 'tools', 'quotas', 'checkins', 'fileViewers', 'markdownThemes', 'palettes']
+export const KINDS = ['sources', 'pages', 'skills', 'chatCommands', 'mcpServers', 'pets', 'settings', 'events', 'schedules', 'commands', 'menus', 'views', 'mentions', 'promptContext', 'memory', 'beforeTool', 'tools', 'quotas', 'checkins', 'fileViewers', 'markdownThemes', 'palettes']
 // Declarations whose code runs in the plugin's backend when they fire (rule set 2).
-// promptContext and beforeTool have scope rules of their own.
+// promptContext, memory and beforeTool have scope rules of their own.
 export const BACKEND_KINDS = ['events', 'schedules', 'commands', 'mentions', 'tools', 'quotas', 'checkins']
 // What a promptContext reads and adds to, so both scopes are needed (PROMPT_CONTEXT_SCOPES in the protocol).
 export const PROMPT_CONTEXT_SCOPES = ['conversations:content', 'conversations:send']
+// The memory store reads and adds to the same message (MEMORY_SCOPES in the protocol).
+export const MEMORY_SCOPES = PROMPT_CONTEXT_SCOPES
 // What a beforeTool reads and may do (BEFORE_TOOL_SCOPES in the protocol).
 export const BEFORE_TOOL_SCOPES = ['conversations:content', 'tools:refuse']
 const BEFORE_TOOL_KINDS = ['command', 'edit', 'other']
@@ -33,6 +35,11 @@ const isLabel = (value) => typeof value === 'string' && value.length >= 1 && val
 // translations: { en: { <key>? } } as the app reads it.
 const isTranslated = (value, key) => value === undefined || (isObject(value) && isObject(value.en) && (value.en[key] === undefined || isLabel(value.en[key])))
 const isText = (value, max = 4096) => typeof value === 'string' && value.length > 0 && value.length <= max
+// A canonical BCP 47 tag, as InterfaceLanguage in the protocol takes it.
+const isLanguage = (tag) => {
+  if (tag.length < 1 || tag.length > 64) return false
+  try { return Intl.getCanonicalLocales(tag)[0] === tag } catch { return false }
+}
 // A plugin's, a page's or a command's icon as Antumi takes it: one SVG path, path commands and numbers only,
 // never markup or an image address; a stroke on a 20px grid, or with fill a solid mark on 24px.
 export const isIcon = (value) => isObject(value) && Object.keys(value).every((key) => key === 'path' || key === 'fill') && typeof value.path === 'string' && value.path.length >= 1 && value.path.length <= 2048 && /^[Mm][MmLlHhVvCcSsQqTtAaZz0-9eE+.,\s-]+$/.test(value.path) && (value.fill === undefined || typeof value.fill === 'boolean')
@@ -123,6 +130,15 @@ function promptContextProblem(item) {
   if (!isObject(item) || !isLabel(item.label) || !isTranslated(item.translations, 'label') || !isObject(item.match)) return 'needs a label and a match'
   if (item.match.keywords === undefined && item.match.pattern === undefined) return 'match needs keywords or a pattern'
   return matchProblem(item.match)
+}
+
+// Why a memory store declaration is refused (one object too), or null (PluginMemoryDeclaration in the protocol).
+function memoryProblem(item) {
+  if (!isObject(item) || !isLabel(item.label)) return 'needs a label of up to 64 characters'
+  const { translations, remember } = item
+  if (translations !== undefined && !(isObject(translations) && Object.keys(translations).length <= 16 && Object.entries(translations).every(([tag, text]) => isLanguage(tag) && isObject(text) && (text.label === undefined || isLabel(text.label))))) return 'translations must give up to 16 languages, keyed by canonical BCP 47 tag, each a label of up to 64 characters'
+  if (remember !== undefined && typeof remember !== 'boolean') return 'remember must be true or false'
+  return null
 }
 
 // Why a beforeTool declaration is refused (one object too), or null. Without keywords or a pattern it
@@ -222,6 +238,12 @@ export function readManifest(bytes) {
         else contributes.promptContext = list
         continue
       }
+      if (kind === 'memory') {
+        const problem = memoryProblem(list)
+        if (problem) fail(`contributes.memory ${problem}`)
+        else contributes.memory = list
+        continue
+      }
       if (kind === 'beforeTool') {
         const problem = beforeToolProblem(list)
         if (problem) fail(`contributes.beforeTool ${problem}`)
@@ -290,6 +312,7 @@ export function readManifest(bytes) {
       if (list.length) contributes[kind] = list
     }
     if (contributes.quotas && !entry) fail('contributes.quotas requires a node entry')
+    if (contributes.memory && !entry) fail('contributes.memory requires a node entry')
     if (contributes.checkins) {
       if (!checkinEnginesReady(raw.engines?.antumi)) fail(`engines.antumi must specify >=${CHECKINS_SINCE} or later in every range for check-ins`)
       const quotas = new Set((contributes.quotas ?? []).map((quota) => quota?.id))

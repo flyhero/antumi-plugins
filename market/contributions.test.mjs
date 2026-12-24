@@ -58,6 +58,31 @@ test('a promptContext needs both of its scopes', () => {
   assert.equal(scan({ access: null }).findings.filter((f) => f.rule === 'prompt/scope-missing').length, 2)
 })
 
+test('the contract reads a memory store as the app does', () => {
+  for (const memory of [{ label: 'Mem0' }, { label: 'x'.repeat(64), remember: false }, { label: 'Mem0', remember: true, translations: { 'pt-BR': { label: 'Mem0' }, ja: {} } }]) {
+    assert.deepEqual(read({ memory }).manifest?.contributes, { memory }, JSON.stringify(memory))
+  }
+  for (const memory of [{}, { label: '' }, { label: 'x'.repeat(65) }, [{ label: 'Mem0' }], 'Mem0']) refused({ memory }, /memory needs a label/)
+  for (const translations of [[], { pt_BR: {} }, { en: 'Mem0' }, { en: { label: '' } }, Object.fromEntries('aa ab af ak am an ar as av ay az ba be bg bm bn bo'.split(' ').map((tag) => [tag, {}]))]) {
+    refused({ memory: { label: 'Mem0', translations } }, /translations/)
+  }
+  refused({ memory: { label: 'Mem0', remember: 'yes' } }, /remember/)
+})
+
+test('a memory store needs both of its scopes and an entry', () => {
+  const declared = { memory: { label: 'Mem0', remember: true } }
+  const scan = (access) => scanPackage(packageOf({}, { contributes: declared, ...access }))
+  assert.deepEqual(rulesOf(scan(grants('conversations:content', 'conversations:send'))), [])
+  for (const have of [['conversations:content'], ['conversations:send'], []]) {
+    const report = scan(grants(...have))
+    assert.deepEqual([...new Set(rulesOf(report))], ['memory/scope-missing'], have.join())
+    assert.equal(report.findings.length, 2 - have.length)
+    assert.equal(report.verdict, 'blocked')
+  }
+  assert.equal(scan({ access: null }).findings.filter((f) => f.rule === 'memory/scope-missing').length, 2)
+  assert.throws(() => scanPackage(packageOf({}, { contributes: declared, entry: null, ...grants('conversations:content', 'conversations:send') })), /requires a node entry/)
+})
+
 test('a mention source without any access is blocked as a backend', () => {
   assert.deepEqual(rulesOf(scanPackage(packageOf({}, { contributes: { mentions: [{ id: 'docs', label: 'Docs' }] }, access: null }))), ['access/backend-without-access'])
 })
