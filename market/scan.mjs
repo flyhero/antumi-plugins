@@ -29,7 +29,8 @@ import { renderMarkdown } from './scan-report.mjs'
 // 14: file viewers. Their frame has no network, so what lies only in their directories gets no host findings,
 //     and the ways past that policy (viewer/network) are refused.
 // 15: a plugin as the external memory store (contributes.memory), which needs its two scopes.
-// 16: how a plugin's settings relate: bindsCredential and requiredUnless.
+// 16: how a plugin's settings relate: bindsCredential and requiredUnless. engines.antumi must keep out
+//     hosts that would drop either or a memory store, as it has for check-ins.
 export const RULE_SET = 16
 
 export const RULES = {

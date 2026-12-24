@@ -194,15 +194,23 @@ function toolProblem(item) {
   return null
 }
 
-const CHECKINS_SINCE = '0.23.4-beta.3'
+// What an older host drops while installing the rest of the plugin, and the first Antumi that reads
+// each: PLUGIN_ENGINE_FLOORS in the protocol, in its order.
+const hasSetting = (key) => ({ settings }) => Array.isArray(settings) && settings.some((setting) => isObject(setting) && setting[key] !== undefined)
+const ENGINE_FLOORS = [
+  { since: '0.23.4-beta.4', name: 'a memory store', declared: ({ memory }) => isObject(memory) },
+  { since: '0.23.4-beta.4', name: 'a setting that has bindsCredential', declared: hasSetting('bindsCredential') },
+  { since: '0.23.4-beta.4', name: 'a setting that has requiredUnless', declared: hasSetting('requiredUnless') },
+  { since: '0.23.4-beta.3', name: 'check-ins', declared: ({ checkins }) => Array.isArray(checkins) && checkins.length > 0 }
+]
 
-// An older host can install a plugin while discarding its check-ins. Match the app's explicit floor
-// on every alternative, even for ranges semver could otherwise infer a lower bound for.
-function checkinEnginesReady(range) {
+// Every alternative has to state the floor itself, even for ranges semver could otherwise infer a
+// lower bound for.
+function enginesStartAt(range, since) {
   if (!isText(range, 100) || !validRange(range)) return false
   return range.split('||').every((alternative) => alternative.trim().split(/\s+/).some((part) => {
     const version = /^>=(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/.exec(part)?.[1]
-    return version && valid(version) && gte(version, CHECKINS_SINCE)
+    return version && valid(version) && gte(version, since)
   }))
 }
 
@@ -329,10 +337,11 @@ export function readManifest(bytes) {
       if (new Set(names).size !== names.length) fail(`contributes.${kind} lists the same ${identity ?? 'event'} twice`)
       if (list.length) contributes[kind] = list
     }
+    const floor = ENGINE_FLOORS.find(({ since, declared }) => declared(contributes) && !enginesStartAt(raw.engines?.antumi, since))
+    if (floor) fail(`engines.antumi must specify >=${floor.since} or later in every range for ${floor.name}`)
     if (contributes.quotas && !entry) fail('contributes.quotas requires a node entry')
     if (contributes.memory && !entry) fail('contributes.memory requires a node entry')
     if (contributes.checkins) {
-      if (!checkinEnginesReady(raw.engines?.antumi)) fail(`engines.antumi must specify >=${CHECKINS_SINCE} or later in every range for check-ins`)
       const quotas = new Set((contributes.quotas ?? []).map((quota) => quota?.id))
       const targets = contributes.checkins.map((item) => item?.target?.quota).filter((id) => typeof id === 'string')
       if (new Set(targets).size !== targets.length) fail('contributes.checkins targets the same quota twice')
