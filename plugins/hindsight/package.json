@@ -1,0 +1,21 @@
+{
+  "name": "antumi-plugin-hindsight",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "node ../../scripts/build.mjs hindsight && npm run test:package",
+    "check": "npm run typecheck && npm test && npm run build",
+    "test:package": "node scripts/verify.mjs"
+  },
+  "dependencies": {
+    "@antumi/plugin-sdk": "^0.21.0",
+    "zod": "4.6.7"
+  }
+}
