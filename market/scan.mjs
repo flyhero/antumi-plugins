@@ -31,7 +31,8 @@ import { renderMarkdown } from './scan-report.mjs'
 // 15: a plugin as the external memory store (contributes.memory), which needs its two scopes.
 // 16: how a plugin's settings relate: bindsCredential and requiredUnless. engines.antumi must keep out
 //     hosts that would drop either or a memory store, as it has for check-ins.
-export const RULE_SET = 16
+// 17: buttons above the input and beside send (menus.composerHeader, menus.composerActions).
+export const RULE_SET = 17
 
 export const RULES = {
   'package/path-escape': ['block', 'An entry path is absolute, uses "..", or contains a backslash or NUL'],

@@ -71,7 +71,7 @@ PR 上的 Market scan 工作流按条目里的地址下载 Release 资产，核�
 
 ## 规则
 
-每条规则有固定 id 与级别：`block` 必须修复，`review` 交给人判断。规则集版本 `RULE_SET` 写入报告和索引，规则变化时递增；当前是 16（第 2 版加入宿主调用与事件的范围检查；第 3 版加入 `network/same-site-host`；第 4 版加入视图、`@` 引用、发送前上下文、主题与配色的检查；第 5 版检查插件图标 `icon`：只能是一条 SVG 路径（线条，或带 `fill` 的实心图形，最多 2048 字符），并要与索引条目一致；第 6 版检查页面的 `placement`：只能是 `sidebar` 或 `settings`，最多一个页面是 `settings`；第 7 版允许图标是包内的 `.svg` 或 `.png` 文件，按上面的检查拒绝不合格的文件，索引里以 `data` URL 列出并与包内文件逐字比对；第 8 版不再对后台入口报 `env/whole-object`，`.startsWith('https://')` 这类协议头检查也不再算作地址；第 13 版把技能按“含 `SKILL.md` 的目录”、宠物按目录核对，以前会误拦，并且不再把页面里的 `host.call`（调插件自己的后台）当作宿主方法；第 14 版加入文件预览 `fileViewers`，并用 `viewer/network` 拦下在预览目录里提到 WebRTC 或预连接的包，页面策略管不到这两样；第 15 版加入记忆库 `memory`；第 16 版检查插件设置的 `bindsCredential` 和 `requiredUnless`，并要求用了它们或 `memory` 的插件在 `engines.antumi` 的每个候选范围明确写出 `>=0.23.4-beta.4` 或更高的下限；已列出的版本要按新规则集重新扫描）。
+每条规则有固定 id 与级别：`block` 必须修复，`review` 交给人判断。规则集版本 `RULE_SET` 写入报告和索引，规则变化时递增；当前是 17（第 2 版加入宿主调用与事件的范围检查；第 3 版加入 `network/same-site-host`；第 4 版加入视图、`@` 引用、发送前上下文、主题与配色的检查；第 5 版检查插件图标 `icon`：只能是一条 SVG 路径（线条，或带 `fill` 的实心图形，最多 2048 字符），并要与索引条目一致；第 6 版检查页面的 `placement`：只能是 `sidebar` 或 `settings`，最多一个页面是 `settings`；第 7 版允许图标是包内的 `.svg` 或 `.png` 文件，按上面的检查拒绝不合格的文件，索引里以 `data` URL 列出并与包内文件逐字比对；第 8 版不再对后台入口报 `env/whole-object`，`.startsWith('https://')` 这类协议头检查也不再算作地址；第 13 版把技能按“含 `SKILL.md` 的目录”、宠物按目录核对，以前会误拦，并且不再把页面里的 `host.call`（调插件自己的后台）当作宿主方法；第 14 版加入文件预览 `fileViewers`，并用 `viewer/network` 拦下在预览目录里提到 WebRTC 或预连接的包，页面策略管不到这两样；第 15 版加入记忆库 `memory`；第 16 版检查插件设置的 `bindsCredential` 和 `requiredUnless`，并要求用了它们或 `memory` 的插件在 `engines.antumi` 的每个候选范围明确写出 `>=0.23.4-beta.4` 或更高的下限；第 17 版允许按钮放到输入框上方和发送旁边；已列出的版本要按新规则集重新扫描）。
 
 | 类别 | 规则 id（级别） | 检查什么 |
 | --- | --- | --- |
@@ -116,7 +116,7 @@ PR 上的 Market scan 工作流按条目里的地址下载 Release 资产，核�
 - `host-methods.mjs` 同步加入了 `ui.refresh`、`ui.setBadge`、`ui.clearBadge`（无需范围）和 `chat.card`（`conversations:send`），来源是协议的 `pluginViewHostMethods`。
 - `contributions.test.mjs` 在设置 `ANTUMI_REPO` 时，从主仓库的 `plugin-styles.test.ts` 与 `plugin-prompt-match.test.ts` 里读出应用自己的取值表，逐项核对移植的代码；没有设置时用测试里的副本。
 
-**工具、动手前拦下和按钮（规则集 10）。** `contributes` 还认 `tools`（最多 16 个，`name` 不重复，`inputSchema` 最多 8 KiB、顶层不能有 `oneOf`、`anyOf`、`allOf`、`$ref`）、`beforeTool`（是一个对象：`label` 加 `match`，`match.kinds` 必填，`keywords` 和 `pattern` 的限制同 `promptContext`）、`menus` 的 `titlebar` 与 `composer`，以及命令的 `icon`（只能是一条 SVG 路径）。`tools` 由后台回答，没有 `access` 会被 `access/backend-without-access` 拦下。
+**工具、动手前拦下和按钮（规则集 10）。** `contributes` 还认 `tools`（最多 16 个，`name` 不重复，`inputSchema` 最多 8 KiB、顶层不能有 `oneOf`、`anyOf`、`allOf`、`$ref`）、`beforeTool`（是一个对象：`label` 加 `match`，`match.kinds` 必填，`keywords` 和 `pattern` 的限制同 `promptContext`）、`menus` 的 `titlebar` 与 `composer`（规则集 17 起还有 `composerHeader` 和 `composerActions`），以及命令的 `icon`（只能是一条 SVG 路径）。`tools` 由后台回答，没有 `access` 会被 `access/backend-without-access` 拦下。
 
 - `hook/scope-missing`：声明了 `beforeTool` 却缺 `conversations:content` 或 `tools:refuse`（缺哪个报哪个），应用会拒绝这样的清单。
 - 新的范围 `conversations:manage`、`tasks:edit`、`tools:refuse` 和对应的宿主方法已加入；旧版本没有、新版本加上，算扩大访问。

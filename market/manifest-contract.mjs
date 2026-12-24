@@ -27,7 +27,7 @@ const ID32 = /^[a-z][a-z0-9-]{0,31}$/
 const EXTENSION = /^[a-z0-9][a-z0-9_+-]{0,15}$/
 const SETTING_KEY = /^[a-z][a-zA-Z0-9]{0,31}$/
 const SETTING_TYPES = ['text', 'url', 'textarea', 'select', 'boolean', 'secret']
-const MENU_PLACES = ['task', 'conversation', 'message', 'file', 'titlebar', 'composer']
+const MENU_PLACES = ['task', 'conversation', 'message', 'file', 'titlebar', 'composer', 'composerHeader', 'composerActions']
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
 export const isExtensionList = (value) => Array.isArray(value) && value.length >= 1 && value.every((item) => typeof item === 'string' && EXTENSION.test(item)) && new Set(value).size === value.length
@@ -251,7 +251,7 @@ export function readManifest(bytes) {
       if (kind === 'menus') {
         if (!isObject(list)) fail('contributes.menus must be an object')
         else {
-          for (const [place, ids] of Object.entries(list)) if (!MENU_PLACES.includes(place) || !Array.isArray(ids) || ids.length > 16 || !ids.every(isCommandId)) fail(`contributes.menus.${place} must be a list of up to 16 command ids for task, conversation, message, file, titlebar or composer`)
+          for (const [place, ids] of Object.entries(list)) if (!MENU_PLACES.includes(place) || !Array.isArray(ids) || ids.length > 16 || !ids.every(isCommandId)) fail(`contributes.menus.${place} must be a list of up to 16 command ids for ${MENU_PLACES.slice(0, -1).join(', ')} or ${MENU_PLACES.at(-1)}`)
           if (Object.values(list).some((ids) => Array.isArray(ids) && ids.length)) contributes.menus = list
         }
         continue
