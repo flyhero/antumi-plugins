@@ -29,7 +29,8 @@ import { renderMarkdown } from './scan-report.mjs'
 // 14: file viewers. Their frame has no network, so what lies only in their directories gets no host findings,
 //     and the ways past that policy (viewer/network) are refused.
 // 15: a plugin as the external memory store (contributes.memory), which needs its two scopes.
-export const RULE_SET = 15
+// 16: how a plugin's settings relate: bindsCredential and requiredUnless.
+export const RULE_SET = 16
 
 export const RULES = {
   'package/path-escape': ['block', 'An entry path is absolute, uses "..", or contains a backslash or NUL'],

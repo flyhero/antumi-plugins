@@ -107,6 +107,23 @@ test('the phase two declarations are read as far as the scan needs', () => {
   refused({ commands: [{ id: 'go', title: 'A' }, { id: 'go', title: 'B' }] }, /twice/)
 })
 
+test('a setting may bind the secrets or be required unless another is filled in', () => {
+  const read = (settings) => readManifest(new TextEncoder().encode(JSON.stringify({ id: 'acme.demo', version: '1.0.0', engines: { antumi: '>=0.24.0' }, entry: { runtime: 'node', main: 'main.mjs' }, contributes: { settings, commands: [{ id: 'go', title: 'Go' }] } })))
+  const server = { key: 'server', type: 'url', label: 'Server', required: false, bindsCredential: true }
+  const token = { key: 'token', type: 'secret', label: 'Token', required: true, requiredUnless: 'server' }
+  const loud = { key: 'loud', type: 'boolean', label: 'Loud', required: false }
+  assert.equal(read([server, token, loud]).errors, undefined)
+  const refused = (settings, pattern) => assert.match(read(settings).errors?.join(';') ?? '', pattern)
+  refused([{ ...server, bindsCredential: 'yes' }], /bindsCredential must be true or false/)
+  refused([server, { ...token, bindsCredential: true }], /not on a secret/)
+  refused([server, { ...token, requiredUnless: 'host' }], /names host, which is not a setting/)
+  refused([server, { ...token, requiredUnless: 'token' }], /names the setting itself/)
+  refused([loud, { ...token, requiredUnless: 'loud' }], /names loud, a boolean/)
+  refused([server, { ...token, required: false }], /needs required: true/)
+  refused([server, { ...loud, required: true, requiredUnless: 'server' }], /type other than boolean/)
+  refused([server, { ...token, requiredUnless: 5 }], /must be the key of another setting/)
+})
+
 test('a new version lists the host methods and events it adds', () => {
   const version = (code, events, number) => packageOf({ 'main.mjs': code }, { version: number, contributes: { events, commands: [{ id: 'run', title: 'Run' }] }, ...grants('tasks:read', 'tasks:write', 'notify') })
   const before = version('export const a = (c) => c.host.call("tasks.get", {})\n', ['task.created'], '1.0.0')

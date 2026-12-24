@@ -25,6 +25,7 @@ const VIEW_RENDERS = ['declarative', 'frame']
 const ID32 = /^[a-z][a-z0-9-]{0,31}$/
 // What a file viewer opens: lowercase, without the dot (PluginFileViewer in the protocol).
 const EXTENSION = /^[a-z0-9][a-z0-9_+-]{0,15}$/
+const SETTING_KEY = /^[a-z][a-zA-Z0-9]{0,31}$/
 const SETTING_TYPES = ['text', 'url', 'textarea', 'select', 'boolean', 'secret']
 const MENU_PLACES = ['task', 'conversation', 'message', 'file', 'titlebar', 'composer']
 
@@ -123,6 +124,21 @@ export const isHttpsOrigin = (value) => {
   } catch {
     return false
   }
+}
+
+// Why a plugin setting's bindsCredential or requiredUnless is refused, or null (PluginSettingField and
+// unlessProblem in the protocol).
+function settingRelationProblem(item, settings) {
+  const { bindsCredential, requiredUnless } = item
+  if (bindsCredential !== undefined && typeof bindsCredential !== 'boolean') return 'bindsCredential must be true or false'
+  if (bindsCredential && item.type === 'secret') return 'bindsCredential goes on the setting the secrets are for, not on a secret'
+  if (requiredUnless === undefined) return null
+  if (typeof requiredUnless !== 'string' || !SETTING_KEY.test(requiredUnless)) return 'requiredUnless must be the key of another setting'
+  if (item.required !== true || item.type === 'boolean') return 'requiredUnless needs required: true and a type other than boolean'
+  if (requiredUnless === item.key) return 'requiredUnless names the setting itself'
+  const other = settings.find((each) => each?.key === requiredUnless)
+  if (!other) return `requiredUnless names ${requiredUnless}, which is not a setting of this plugin`
+  return other.type === 'boolean' ? `requiredUnless names ${requiredUnless}, a boolean, which is never empty` : null
 }
 
 // Why a promptContext declaration is refused (one object, not a list), or null.
@@ -264,7 +280,9 @@ export function readManifest(bytes) {
         // A slash command either expands a prompt or runs one of the plugin's own commands (run).
         else if (kind === 'chatCommands') { if (!isText(item.name, 100) || typeof item.description !== 'string' || !(isText(item.run, 64) || isText(item.prompt, 20000))) fail(`${at} needs name, description and prompt or run`) }
         else if (kind === 'settings') {
-          if (typeof item.key !== 'string' || !/^[a-z][a-zA-Z0-9]{0,31}$/.test(item.key) || !SETTING_TYPES.includes(item.type) || !isText(item.label, 200) || typeof item.required !== 'boolean') fail(`${at} needs a key, a known type, a label and required`)
+          if (typeof item.key !== 'string' || !SETTING_KEY.test(item.key) || !SETTING_TYPES.includes(item.type) || !isText(item.label, 200) || typeof item.required !== 'boolean') fail(`${at} needs a key, a known type, a label and required`)
+          const problem = settingRelationProblem(item, list)
+          if (problem) fail(`${at}.${problem}`)
         }
         else if (kind === 'schedules') {
           const every = Number.isInteger(item.every) && item.every >= 5 && item.every <= 7 * 24 * 60
