@@ -16,6 +16,8 @@ const failed = (text: string) => ({ text, isError: true })
 const argument = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
 const missing = (name: string, locale: string) => failed(pickText({ 'zh-CN': `要给出 ${name}`, en: `${name} is required` }, locale))
 
+// They work on the bank as named even when each project has its own: a call says which conversation it
+// is from, but not which project the messages there were kept under.
 export function hindsightTools(fetcher: typeof fetch) {
   return {
     async hindsight_recall(args: Args, context: HindsightContext) {

@@ -7,6 +7,7 @@ import { readManifest } from '../../../market/manifest-contract.mjs'
 import manifest from '../manifest.json' with { type: 'json' }
 import { localTime, recallMemories } from './hindsight-client.js'
 import { hindsightMemory } from './hindsight-memory.js'
+import { projectBank } from './hindsight-settings.js'
 import { hindsightTools } from './hindsight-tools.js'
 
 // Bodies as the open-source server (1.4.1) gave them.
@@ -45,7 +46,7 @@ describe('recall', () => {
   it('looks up by the start of a long message, which is what recall has time for', async () => {
     const { host, sent } = plugin(json(found()))
     expect(await host.recall({ text: 'x'.repeat(5000) })).toBeNull()
-    expect(sent()[0]?.body.query).toBe('x'.repeat(200))
+    expect(sent()[0]?.body.query).toBe('x'.repeat(300))
   })
 
   it('stops before 4000 characters, cutting a first memory too long to fit', async () => {
@@ -69,8 +70,9 @@ describe('recall', () => {
 describe('remember', () => {
   it('queues the message, saying whose words it is and when', async () => {
     const { host, sent } = plugin(json(QUEUED))
-    await host.remember({ text: ' I moved to Austin ' })
-    expect(sent()).toMatchObject([{ url: `${BANK}/memories`, method: 'POST', body: { items: [{ content: 'I moved to Austin', context: expect.stringContaining('the user'), timestamp: time }], async: true } }])
+    const at = Date.parse('2026-12-24T07:00:00Z')
+    await host.remember({ text: ' I moved to Austin ', at })
+    expect(sent()).toMatchObject([{ url: `${BANK}/memories`, method: 'POST', body: { items: [{ content: 'I moved to Austin', context: expect.stringContaining('the user'), timestamp: localTime(at) }], async: true } }])
   })
 
   it('does nothing when the setting is off or the message is short', async () => {
@@ -83,9 +85,39 @@ describe('remember', () => {
   })
 
   it('writes the time with this computer\'s offset', () => {
-    const date = new Date('2026-12-24T07:00:00Z')
-    expect(localTime(date)).toEqual(time)
-    expect(new Date(localTime(date)).getTime()).toBe(date.getTime())
+    const at = Date.parse('2026-12-24T07:00:00Z')
+    expect(localTime(at)).toEqual(time)
+    expect(Date.parse(localTime(at))).toBe(at)
+  })
+})
+
+describe('a bank for each project', () => {
+  const banks = (sent: { url: unknown }[]) => sent.map(({ url }) => /banks\/([^/]+)\//.exec(decodeURIComponent(String(url)))?.[1])
+
+  it('is used for what is said in the project, asked and kept, and not by the tools', async () => {
+    const { host, sent } = plugin(json({ ...found('a'), ...QUEUED }), { settings: { perProject: true, agentWrites: true } })
+    await host.recall({ text, project: '/work/app' })
+    await host.remember({ text, project: '/work/app' })
+    await host.recall({ text })
+    await host.tool('hindsight_recall', { query: 'drinks' })
+    const own = projectBank('antumi', '/work/app')
+    expect(own).toMatch(/^antumi-app-[0-9a-f]{8}$/)
+    expect(banks(sent())).toEqual([own, own, 'antumi', 'antumi'])
+  })
+
+  it('is off unless turned on', async () => {
+    const { host, sent } = plugin(json(found('a')))
+    await host.recall({ text, project: '/work/app' })
+    expect(banks(sent())).toEqual(['antumi'])
+  })
+
+  it('has a name that is the same every time, apart from another folder of the name, and one path segment', () => {
+    expect(projectBank('b', '/work/app')).toBe(projectBank('b', '/work/app'))
+    expect(projectBank('b', '/work/app')).not.toBe(projectBank('b', '/home/app'))
+    expect(projectBank('b', 'C:\\Users\\me\\My App')).toMatch(/^b-My-App-[0-9a-f]{8}$/)
+    expect(projectBank('b', '/工作/项目')).toMatch(/^b-项目-[0-9a-f]{8}$/)
+    expect(projectBank('b', `/${'x'.repeat(200)}`)).toHaveLength(2 + 40 + 9)
+    expect(projectBank('b', '/')).toMatch(/^b-[0-9a-f]{8}$/)
   })
 })
 

@@ -14,12 +14,12 @@ const Reflected = z.object({ text: z.string() })
 const Refusal = z.object({ detail: z.string() })
 
 // Best first, as many as fit in maxTokens; at least one when anything is found.
-export async function recallMemories(call: HindsightCall, query: string, options: { depth: RecallDepth; maxTokens: number }): Promise<string[]> {
+export async function recallMemories(call: HindsightCall, query: string, options: { depth: RecallDepth; maxTokens: number; at?: number }): Promise<string[]> {
   const response = await request(call, '/memories/recall', {
     query, max_tokens: options.maxTokens,
     // An observation is made from facts: without prefer_observations the same thing comes back twice.
     ...(options.depth === 'quick' ? { budget: 'low', types: ['observation'] } : { budget: 'mid', prefer_observations: true }),
-    query_timestamp: localTime(new Date()),
+    query_timestamp: localTime(options.at),
     include: { entities: null }
   }, [404])
   if (response.status === 404) {
@@ -34,9 +34,9 @@ export async function recallMemories(call: HindsightCall, query: string, options
 }
 
 // Queued: the server answers at once and extracts afterwards. context: whose words these are, which
-// the extraction goes by; without it "I" may be taken for the agent.
-export async function retainMemory(call: HindsightCall, content: string, context: string): Promise<void> {
-  await read(call, await request(call, '/memories', { items: [{ content, context, timestamp: localTime(new Date()) }], async: true }), Retained)
+// the extraction goes by; without it "I" may be taken for the agent. at: when they were said, now unless given.
+export async function retainMemory(call: HindsightCall, content: string, context: string, at?: number): Promise<void> {
+  await read(call, await request(call, '/memories', { items: [{ content, context, timestamp: localTime(at) }], async: true }), Retained)
 }
 
 export async function reflect(call: HindsightCall, query: string): Promise<string> {
@@ -44,7 +44,8 @@ export async function reflect(call: HindsightCall, query: string): Promise<strin
 }
 
 // With this computer's UTC offset, so that "yesterday" is the user's.
-export function localTime(date: Date): string {
+export function localTime(at: number = Date.now()): string {
+  const date = new Date(at)
   const minutes = -date.getTimezoneOffset()
   const two = (value: number) => String(value).padStart(2, '0')
   const local = new Date(date.getTime() + minutes * 60_000).toISOString().slice(0, 19)

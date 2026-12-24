@@ -4,18 +4,20 @@ import { hindsightCall, maxTokens, type HindsightContext } from './hindsight-set
 
 // Shorter messages ("ok", 「好的」) say too little to search by or to keep.
 const MIN_LENGTH = 4
-// How long recall takes grows with the query, and Antumi waits 3 seconds: on a 4-core server without a
-// GPU, 200 characters over 300 memories took 1.8 s, 500 took 3.6 s, 1000 over 6 s.
-const QUERY_LIMIT = 200
+// How long recall takes grows with the query, and Antumi waits 5 seconds: on a 4-core server without a
+// GPU, 300 characters over 300 memories took 2.3 s, 500 took 3.6 s (4.0 at worst), 1000 over 6 s.
+const QUERY_LIMIT = 300
 const TEXT_LIMIT = 4000
 const SAID = 'A message the user wrote to an AI agent. "I" and "my" are the user, not the agent.'
 
+type Message = { text: string; at?: number; project?: string }
+
 export function hindsightMemory(fetcher: typeof fetch) {
   return {
-    async recall({ text }: { text: string }, context: HindsightContext) {
+    async recall({ text, at, project }: Message, context: HindsightContext) {
       const query = text.trim()
       if (query.length < MIN_LENGTH) return null
-      const lines = memoryLines(await recallMemories(hindsightCall(context, fetcher), cut(query, QUERY_LIMIT), { depth: 'quick', maxTokens: maxTokens(context) }), TEXT_LIMIT)
+      const lines = memoryLines(await recallMemories(hindsightCall(context, fetcher, project), cut(query, QUERY_LIMIT), { depth: 'quick', maxTokens: maxTokens(context), at }), TEXT_LIMIT)
       if (!lines.length) return null
       const count = lines.length
       return {
@@ -23,10 +25,10 @@ export function hindsightMemory(fetcher: typeof fetch) {
         text: lines.join('\n')
       }
     },
-    async remember({ text }: { text: string }, context: HindsightContext) {
+    async remember({ text, at, project }: Message, context: HindsightContext) {
       const said = text.trim()
       if (context.settings.remember === false || said.length < MIN_LENGTH) return
-      await retainMemory(hindsightCall(context, fetcher), said, SAID)
+      await retainMemory(hindsightCall(context, fetcher, project), said, SAID, at)
     }
   }
 }

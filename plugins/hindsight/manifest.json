@@ -96,6 +96,20 @@
         }
       },
       {
+        "key": "perProject",
+        "type": "boolean",
+        "label": "每个项目单独一个记忆库",
+        "required": false,
+        "default": false,
+        "hint": "打开后，在哪个项目里说的话就存进那个项目自己的记忆库，也只从那里查找，名称是上面的名称加项目文件夹名和几位编号。不在项目里的会话仍用上面的记忆库，智能体的工具也只查上面这个。",
+        "translations": {
+          "en": {
+            "label": "A separate memory bank for each project",
+            "hint": "When on, what you say in a project is kept in that project's own bank and looked up only there; its name is the one above plus the project's folder name and a few characters. Conversations outside a project keep using the bank above, and so do the agents' tools."
+          }
+        }
+      },
+      {
         "key": "maxTokens",
         "type": "select",
         "label": "带回多少记忆",
@@ -277,6 +291,15 @@
         "translations": {
           "en": {
             "why": "Attaches the memories to the message"
+          }
+        }
+      },
+      {
+        "scope": "conversations:read",
+        "why": "知道消息属于哪个项目，用来按项目分开保存记忆",
+        "translations": {
+          "en": {
+            "why": "Knows which project a message is about, to keep each project's memories apart"
           }
         }
       }
