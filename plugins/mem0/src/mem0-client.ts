@@ -1,6 +1,6 @@
 import { PluginError, pickText } from '@antumi/plugin-sdk'
 import { z } from 'zod'
-import type { Mem0Api, Mem0Request } from './mem0-api.js'
+import type { AddOptions, Mem0Api, Mem0Request } from './mem0-api.js'
 
 export type Memory = { id: string; memory: string }
 // hasKey: whether the api's headers carry one, for what a 401 says.
@@ -20,7 +20,7 @@ export async function searchMemories(call: Mem0Call, query: string, userId: stri
   })
 }
 
-export async function addMemory(call: Mem0Call, text: string, userId: string, options: { infer?: false } = {}): Promise<void> {
+export async function addMemory(call: Mem0Call, text: string, userId: string, options: AddOptions = {}): Promise<void> {
   const response = await request(call, call.api.add(text, userId, options))
   if ((await read(call, response, Added)).status === 'FAILED') {
     throw new PluginError(pickText({ 'zh-CN': 'Mem0 没能保存这条记忆', en: 'Mem0 could not save the memory' }, call.locale))

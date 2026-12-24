@@ -10,7 +10,8 @@ export function selfHostedApi(base: string, apiKey: string | undefined): Mem0Api
     headers: apiKey ? { 'X-API-Key': apiKey } : {},
     // A top-level user_id also works, but the server marks it deprecated.
     search: (query, userId, topK) => ({ method: 'POST', path: '/search', body: { query, filters: { user_id: userId }, top_k: topK } }),
-    add: (text, userId, options) => ({ method: 'POST', path: '/memories', body: { messages: [{ role: 'user', content: text }], user_id: userId, ...options } }),
+    // It has no field for when something was said, and dates a memory by its own clock.
+    add: (text, userId, { at: _at, ...options }) => ({ method: 'POST', path: '/memories', body: { messages: [{ role: 'user', content: text }], user_id: userId, ...options } }),
     remove: (id) => ({ method: 'DELETE', path: `/memories/${encodeURIComponent(id)}` })
   }
 }

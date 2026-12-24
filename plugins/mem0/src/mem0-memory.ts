@@ -20,10 +20,10 @@ export function mem0Memory(fetcher: typeof fetch) {
         text: lines.join('\n')
       }
     },
-    async remember({ text }: { text: string }, context: Mem0Context) {
+    async remember({ text, at }: { text: string; at?: number }, context: Mem0Context) {
       const said = text.trim()
       if (context.settings.remember === false || said.length < MIN_LENGTH) return
-      await addMemory(mem0Call(context, fetcher), said, userId(context))
+      await addMemory(mem0Call(context, fetcher), said, userId(context), { at })
     }
   }
 }

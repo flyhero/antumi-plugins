@@ -52,10 +52,10 @@ describe('recall', () => {
 })
 
 describe('remember', () => {
-  it('hands the message over as one user message', async () => {
+  it('hands the message over as one user message, with when it was sent', async () => {
     const { host, bodies } = plugin()
-    await host.remember({ text: ' I moved to Austin ' })
-    expect(bodies()).toEqual([{ messages: [{ role: 'user', content: 'I moved to Austin' }], user_id: 'antumi' }])
+    await host.remember({ text: ' I moved to Austin ', at: 1798099200999 })
+    expect(bodies()).toEqual([{ messages: [{ role: 'user', content: 'I moved to Austin' }], user_id: 'antumi', timestamp: 1798099200 }])
   })
 
   it('does nothing when the setting is off or the message is short', async () => {
