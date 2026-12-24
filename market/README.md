@@ -71,7 +71,7 @@ PR 上的 Market scan 工作流按条目里的地址下载 Release 资产，核�
 
 ## 规则
 
-每条规则有固定 id 与级别：`block` 必须修复，`review` 交给人判断。规则集版本 `RULE_SET` 写入报告和索引，规则变化时递增；当前是 16（第 2 版加入宿主调用与事件的范围检查；第 3 版加入 `network/same-site-host`；第 4 版加入视图、`@` 引用、发送前上下文、主题与配色的检查；第 5 版检查插件图标 `icon`：只能是一条 SVG 路径（线条，或带 `fill` 的实心图形，最多 2048 字符），并要与索引条目一致；第 6 版检查页面的 `placement`：只能是 `sidebar` 或 `settings`，最多一个页面是 `settings`；第 7 版允许图标是包内的 `.svg` 或 `.png` 文件，按上面的检查拒绝不合格的文件，索引里以 `data` URL 列出并与包内文件逐字比对；第 8 版不再对后台入口报 `env/whole-object`，`.startsWith('https://')` 这类协议头检查也不再算作地址；第 13 版把技能按“含 `SKILL.md` 的目录”、宠物按目录核对，以前会误拦，并且不再把页面里的 `host.call`（调插件自己的后台）当作宿主方法；第 14 版加入文件预览 `fileViewers`，并用 `viewer/network` 拦下在预览目录里提到 WebRTC 或预连接的包，页面策略管不到这两样；第 15 版加入记忆库 `memory`；第 16 版检查插件设置的 `bindsCredential` 和 `requiredUnless`，并要求用了它们或 `memory` 的插件在 `engines.antumi` 的每个候选范围明确写出 `>=0.23.4-beta.4` 或更高的下限；已列出的版本要按新规则集重新扫描）。
+每条规则有固定 id 与级别：`block` 必须修复，`review` 交给人判断。规则集版本 `RULE_SET` 写入报告和索引，规则变化时递增；当前是 18（第 2 版加入宿主调用与事件的范围检查；第 3 版加入 `network/same-site-host`；第 4 版加入视图、`@` 引用、发送前上下文、主题与配色的检查；第 5 版检查插件图标 `icon`：只能是一条 SVG 路径（线条，或带 `fill` 的实心图形，最多 2048 字符），并要与索引条目一致；第 6 版检查页面的 `placement`：只能是 `sidebar` 或 `settings`，最多一个页面是 `settings`；第 7 版允许图标是包内的 `.svg` 或 `.png` 文件，按上面的检查拒绝不合格的文件，索引里以 `data` URL 列出并与包内文件逐字比对；第 8 版不再对后台入口报 `env/whole-object`，`.startsWith('https://')` 这类协议头检查也不再算作地址；第 13 版把技能按“含 `SKILL.md` 的目录”、宠物按目录核对，以前会误拦，并且不再把页面里的 `host.call`（调插件自己的后台）当作宿主方法；第 14 版加入文件预览 `fileViewers`，并用 `viewer/network` 拦下在预览目录里提到 WebRTC 或预连接的包，页面策略管不到这两样；第 15 版加入记忆库 `memory`；第 16 版检查插件设置的 `bindsCredential` 和 `requiredUnless`，并要求用了它们或 `memory` 的插件在 `engines.antumi` 的每个候选范围明确写出 `>=0.23.4-beta.4` 或更高的下限；第 17 版允许按钮放到输入框上方和发送旁边；第 18 版加入读写草稿的命令（`commands[].draft`）；已列出的版本要按新规则集重新扫描）。
 
 | 类别 | 规则 id（级别） | 检查什么 |
 | --- | --- | --- |
@@ -82,7 +82,7 @@ PR 上的 Market scan 工作流按条目里的地址下载 Release 资产，核�
 | 进程与文件 | `process/undeclared`、`files/undeclared`、`files/antumi-data`（block） | 引入 `child_process`、`worker_threads`、`cluster` 需要非空 `access.processes`；引入 `fs`、`fs/promises` 需要非空 `access.files`。覆盖 `import`、`import()`、`require`、`__require`、`createRequire`、`process.getBuiltinModule`。 `files/antumi-data`：代码或 `access.files` 里出现 Antumi 自己的数据目录（`~/.antumi`）就拦下，插件用自己的 `dataDir` 和宿主方法；带空格的一句话不算路径。 |
 | 环境变量 | `env/undeclared`、`env/dynamic-read`（block）；`env/runtime-variable`、`env/whole-object`（review） | 读取的 `process.env.NAME` 必须在 `env` 里；`process.env[x]` 为 block；展开、遍历或整体传递 `process.env` 为 review，后台入口（`entry.main`）除外：Antumi 启动它时只交给它 `env` 里声明的变量，MCP 脚本则带着 agent 的全部环境变量；`NODE_ENV`、`NO_COLOR`、`*_PROXY` 等常见运行时变量为 review。 |
 | 宿主调用与事件 | `host/scope-missing`、`events/scope-missing`、`access/backend-without-access`（block）；`host/dynamic-method`、`host/unknown-method`（review） | 插件的后台可以向 Antumi 要数据（任务、会话、代码改动等）。代码里每个宿主调用的方法，对应的范围都必须写在 `access.antumi` 里：扫描找出 `host.call('方法名', …)`（接收者叫 `host`，含 `context.host`）和存储的简写 `host.storage.get/set/delete/keys`，按 `host-methods.mjs` 里的「方法 → 范围」表核对。订阅的每个事件所需的范围同样必须在 `access.antumi` 里。声明了 `events`、`schedules`、`commands` 或 `fileViewers` 却完全没有 `access` 的插件被拦下：带代码的插件都要写访问清单，什么都不用就写空的。方法名不是字符串字面量的调用为 `review`，表里没有的方法也是 `review`（可能是拼错，也可能是表该更新了）。 |
-| 界面、钩子与外观 | `prompt/scope-missing`、`memory/scope-missing`、`hook/scope-missing`、`styles/palette-invalid`、`styles/theme-invalid`、`package/page-directory`（block） | 见下。 |
+| 界面、钩子与外观 | `prompt/scope-missing`、`memory/scope-missing`、`hook/scope-missing`、`draft/scope-missing`、`styles/palette-invalid`、`styles/theme-invalid`、`package/page-directory`（block） | 见下。 |
 | 与索引一致 | `index/mismatch`、`index/previous-mismatch`（block） | `--index-entry` 时，id、版本、`icon`、`access`、`code`、`contributes`、`fileExtensions` 必须与条目相同（图标文件按 `data` URL 逐字比较）；`--previous` 的包必须是同一个插件。 |
 
 **网络规则的细节。** 从 AST 的字符串字面量和模板开头里取出 `http(s)://`、`ws(s)://` 地址。主机按「源」精确匹配 `access.network` 与 `browserSites` 的 `origin`/`requestOrigins`：不支持通配，子域名要单独列（`api.acme.dev` 不覆盖 `acme.dev`），显式端口要与声明相同（默认端口等价），`wss` 按 `https`、`ws` 按 `http` 对待。`localhost`、回环地址、`example.*` 等保留域名，以及标准标识用的地址（W3C、JSON Schema、WHATWG、IETF、MDN 等，及 `.dtd`/`.xsd` 路径）不检查。整个字符串就是一个地址时视为请求目标，未声明为 `block`；地址夹在一句话里（多见于依赖的报错或文档链接）只算 `review`，因为无法确定它是不是被请求。`https://${host}` 这类主机在运行时才拼出来的为 `review`（只有协议头、作为 `.startsWith()` 参数的字面量是检查，不算地址），且这类插件（例如用户自填站点地址）无法在静态声明里列全；这类插件可在 `access` 里写 `networkFromSettings: true`，但代码里写死的主机仍须由 `access.network` 或 `browserSites` 覆盖。
@@ -116,7 +116,7 @@ PR 上的 Market scan 工作流按条目里的地址下载 Release 资产，核�
 - `host-methods.mjs` 同步加入了 `ui.refresh`、`ui.setBadge`、`ui.clearBadge`（无需范围）和 `chat.card`（`conversations:send`），来源是协议的 `pluginViewHostMethods`。
 - `contributions.test.mjs` 在设置 `ANTUMI_REPO` 时，从主仓库的 `plugin-styles.test.ts` 与 `plugin-prompt-match.test.ts` 里读出应用自己的取值表，逐项核对移植的代码；没有设置时用测试里的副本。
 
-**工具、动手前拦下和按钮（规则集 10）。** `contributes` 还认 `tools`（最多 16 个，`name` 不重复，`inputSchema` 最多 8 KiB、顶层不能有 `oneOf`、`anyOf`、`allOf`、`$ref`）、`beforeTool`（是一个对象：`label` 加 `match`，`match.kinds` 必填，`keywords` 和 `pattern` 的限制同 `promptContext`）、`menus` 的 `titlebar` 与 `composer`，以及命令的 `icon`（只能是一条 SVG 路径）。`tools` 由后台回答，没有 `access` 会被 `access/backend-without-access` 拦下。
+**工具、动手前拦下和按钮（规则集 10）。** `contributes` 还认 `tools`（最多 16 个，`name` 不重复，`inputSchema` 最多 8 KiB、顶层不能有 `oneOf`、`anyOf`、`allOf`、`$ref`）、`beforeTool`（是一个对象：`label` 加 `match`，`match.kinds` 必填，`keywords` 和 `pattern` 的限制同 `promptContext`）、`menus` 的 `titlebar` 与 `composer`（规则集 17 起还有 `composerHeader` 和 `composerActions`），以及命令的 `icon`（只能是一条 SVG 路径）。`tools` 由后台回答，没有 `access` 会被 `access/backend-without-access` 拦下。
 
 - `hook/scope-missing`：声明了 `beforeTool` 却缺 `conversations:content` 或 `tools:refuse`（缺哪个报哪个），应用会拒绝这样的清单。
 - 新的范围 `conversations:manage`、`tasks:edit`、`tools:refuse` 和对应的宿主方法已加入；旧版本没有、新版本加上，算扩大访问。
@@ -137,3 +137,4 @@ PR 上的 Market scan 工作流按条目里的地址下载 Release 资产，核�
 
 **记忆库（规则集 15）。** `contributes.memory` 是一个对象，不是列表：`label`（1 到 64 个字符），可带 `translations` 和布尔值 `remember`。它要有 Node 入口；缺 `conversations:content` 或 `conversations:send` 时报 `memory/scope-missing`（缺哪个报哪个），应用会拒绝这样的清单。
 
+**改写草稿的命令（规则集 18）。** 命令可以写 `draft: true`：用户从输入框的按钮运行时，它拿到还没发出的文字，并把改写后的放回去。这样的命令要有范围 `composer:draft`，缺了报 `draft/scope-missing`，应用会拒绝这样的清单。旧版本没有、新版本加上，算扩大访问。审核时看它把草稿发给了谁：`access.network` 不为空，就要在说明里写清会发出去的内容。

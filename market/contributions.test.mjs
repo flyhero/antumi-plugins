@@ -130,7 +130,7 @@ const hook = (match = { kinds: ['command'], keywords: ['git push'] }) => ({ labe
 test('the contract reads tools, beforeTool, buttons and command icons', () => {
   const full = read({
     tools: [tool(), tool({ name: 'list_tickets', readOnly: true })], beforeTool: hook(),
-    commands: [{ id: 'go', title: 'Go', icon: { path: 'M4 10h12' } }], menus: { titlebar: ['go'], composer: ['go'] }
+    commands: [{ id: 'go', title: 'Go', icon: { path: 'M4 10h12' } }], menus: { titlebar: ['go'], composer: ['go'], composerHeader: ['go'], composerActions: ['go'] }
   })
   assert.ok(full.manifest, JSON.stringify(full.errors))
   assert.deepEqual(Object.keys(full.manifest.contributes).sort(), ['beforeTool', 'commands', 'menus', 'tools'])
@@ -158,7 +158,8 @@ test('the contract refuses what the app refuses in tools, beforeTool and command
   refused({ beforeTool: hook({ kinds: ['command'], keywords: ['a'] }) }, /keywords/)
   refused({ beforeTool: hook({ kinds: ['command'], pattern: '(a+)+$' }) }, /refused: .*plain text/)
   refused({ commands: [{ id: 'go', title: 'Go', icon: { path: '<svg/>' } }] }, /icon must be/)
-  refused({ commands: [{ id: 'go', title: 'Go' }], menus: { statusbar: ['go'] } }, /titlebar or composer/)
+  refused({ commands: [{ id: 'go', title: 'Go' }], menus: { statusbar: ['go'] } }, /composerHeader or composerActions/)
+  refused({ commands: [{ id: 'go', title: 'Go' }], menus: { composerActions: ['other'] } }, /undeclared command other/)
 })
 
 test('a beforeTool needs both of its scopes, and tools an access list', () => {
@@ -172,6 +173,20 @@ test('a beforeTool needs both of its scopes, and tools an access list', () => {
   }
   assert.deepEqual(rulesOf(scanPackage(packageOf({}, { contributes: { tools: [tool()] }, ...grants() }))), [])
   assert.deepEqual(rulesOf(scanPackage(packageOf({}, { contributes: { tools: [tool()] }, access: null }))), ['access/backend-without-access'])
+})
+
+test('a command that rewrites the draft needs composer:draft, and gaining it widens the access', () => {
+  const polish = (extra = {}) => ({ commands: [{ id: 'polish', title: 'Polish', draft: true, ...extra }], menus: { composerActions: ['polish'] } })
+  assert.equal(read(polish()).manifest.contributes.commands[0].draft, true)
+  for (const draft of [false, 'yes', {}]) refused(polish({ draft }), /draft can only be true/)
+  const pack = (version, contributes, ...scopes) => packageOf({}, { version, contributes, ...grants(...scopes) })
+  assert.deepEqual(rulesOf(scanPackage(pack('1.0.0', polish(), 'composer:draft'))), [])
+  const without = scanPackage(pack('1.0.0', polish()))
+  assert.deepEqual(rulesOf(without), ['draft/scope-missing'])
+  assert.equal(without.verdict, 'blocked')
+  const wider = scanPackage(pack('1.1.0', polish(), 'composer:draft'), { previous: pack('1.0.0', { commands: [{ id: 'polish', title: 'Polish' }] }) })
+  assert.equal(wider.accessWidened, true)
+  assert.deepEqual(wider.previous.accessAdded.antumi, ['composer:draft'])
 })
 
 test('a release that starts refusing what agents do has widened its access', () => {

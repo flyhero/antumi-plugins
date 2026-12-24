@@ -6,7 +6,7 @@ import { EVENT_SCOPES } from './host-methods.mjs'
 import { isSafePath } from './plugin-archive.mjs'
 import { promptPatternProblem } from './prompt-pattern.mjs'
 
-export const SCOPES = ['tasks:read', 'tasks:write', 'tasks:edit', 'conversations:read', 'conversations:content', 'conversations:send', 'conversations:manage', 'tools:refuse', 'workspace:read', 'sources:read', 'agents:read', 'usage:read', 'routines:run', 'model:quick', 'notify']
+export const SCOPES = ['tasks:read', 'tasks:write', 'tasks:edit', 'conversations:read', 'conversations:content', 'conversations:send', 'conversations:manage', 'tools:refuse', 'workspace:read', 'sources:read', 'agents:read', 'usage:read', 'routines:run', 'model:quick', 'notify', 'composer:draft']
 export const KINDS = ['sources', 'pages', 'skills', 'chatCommands', 'mcpServers', 'pets', 'settings', 'events', 'schedules', 'commands', 'menus', 'views', 'mentions', 'promptContext', 'memory', 'beforeTool', 'tools', 'quotas', 'checkins', 'fileViewers', 'markdownThemes', 'palettes']
 // Declarations whose code runs in the plugin's backend when they fire (rule set 2).
 // promptContext, memory and beforeTool have scope rules of their own.
@@ -17,6 +17,8 @@ export const PROMPT_CONTEXT_SCOPES = ['conversations:content', 'conversations:se
 export const MEMORY_SCOPES = PROMPT_CONTEXT_SCOPES
 // What a beforeTool reads and may do (BEFORE_TOOL_SCOPES in the protocol).
 export const BEFORE_TOOL_SCOPES = ['conversations:content', 'tools:refuse']
+// What a command that rewrites the draft needs (PluginManifest's own check in the protocol).
+export const DRAFT_SCOPE = 'composer:draft'
 const BEFORE_TOOL_KINDS = ['command', 'edit', 'other']
 // Lists the app caps below the generic 64.
 const LIST_LIMITS = { views: 8, mentions: 4, markdownThemes: 8, palettes: 8, tools: 16, quotas: 4, checkins: 4, fileViewers: 8 }
@@ -27,7 +29,7 @@ const ID32 = /^[a-z][a-z0-9-]{0,31}$/
 const EXTENSION = /^[a-z0-9][a-z0-9_+-]{0,15}$/
 const SETTING_KEY = /^[a-z][a-zA-Z0-9]{0,31}$/
 const SETTING_TYPES = ['text', 'url', 'textarea', 'select', 'boolean', 'secret']
-const MENU_PLACES = ['task', 'conversation', 'message', 'file', 'titlebar', 'composer']
+const MENU_PLACES = ['task', 'conversation', 'message', 'file', 'titlebar', 'composer', 'composerHeader', 'composerActions']
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
 export const isExtensionList = (value) => Array.isArray(value) && value.length >= 1 && value.every((item) => typeof item === 'string' && EXTENSION.test(item)) && new Set(value).size === value.length
@@ -251,7 +253,7 @@ export function readManifest(bytes) {
       if (kind === 'menus') {
         if (!isObject(list)) fail('contributes.menus must be an object')
         else {
-          for (const [place, ids] of Object.entries(list)) if (!MENU_PLACES.includes(place) || !Array.isArray(ids) || ids.length > 16 || !ids.every(isCommandId)) fail(`contributes.menus.${place} must be a list of up to 16 command ids for task, conversation, message, file, titlebar or composer`)
+          for (const [place, ids] of Object.entries(list)) if (!MENU_PLACES.includes(place) || !Array.isArray(ids) || ids.length > 16 || !ids.every(isCommandId)) fail(`contributes.menus.${place} must be a list of up to 16 command ids for ${MENU_PLACES.slice(0, -1).join(', ')} or ${MENU_PLACES.at(-1)}`)
           if (Object.values(list).some((ids) => Array.isArray(ids) && ids.length)) contributes.menus = list
         }
         continue
@@ -310,6 +312,7 @@ export function readManifest(bytes) {
         else if (kind === 'markdownThemes' || kind === 'palettes') { if (!isText(item.path, 240) || !item.path.endsWith('.json')) fail(`${at}.path must be a .json file`) }
         else if (kind === 'commands') {
           if (!isCommandId(item.id) || !isText(item.title, 64)) fail(`${at} needs an id and a title`)
+          if (item.draft !== undefined && item.draft !== true) fail(`${at}.draft can only be true`)
           if (item.icon !== undefined && !isIcon(item.icon)) fail(`${at}.icon must be { path, fill? } holding SVG path commands and numbers only, up to 2048 characters`)
         }
         else if (kind === 'quotas') {

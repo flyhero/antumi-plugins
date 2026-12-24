@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url'
 import { PackageError, isSafePath, readArchive } from './plugin-archive.mjs'
 import { analyzeSource, isAntumiPath, readability } from './code-facts.mjs'
 import { parseScripts } from './js-syntax.mjs'
-import { BACKEND_KINDS, BEFORE_TOOL_SCOPES, MEMORY_SCOPES, PROMPT_CONTEXT_SCOPES, accessItems, contributedFiles, contributedFolders, contributionKinds, declaredOrigins, fileExtensions, frameDirectory, framedEntries, hasCode, iconDataUrl, iconFileProblem, iconOf, indexAccess, mcpMains, pageEntries, readManifest, viewerEntries } from './manifest-contract.mjs'
+import { BACKEND_KINDS, BEFORE_TOOL_SCOPES, DRAFT_SCOPE, MEMORY_SCOPES, PROMPT_CONTEXT_SCOPES, accessItems, contributedFiles, contributedFolders, contributionKinds, declaredOrigins, fileExtensions, frameDirectory, framedEntries, hasCode, iconDataUrl, iconFileProblem, iconOf, indexAccess, mcpMains, pageEntries, readManifest, viewerEntries } from './manifest-contract.mjs'
 import { styleFileProblem } from './style-files.mjs'
 import { EVENT_SCOPES, HOST_METHODS } from './host-methods.mjs'
 import { renderMarkdown } from './scan-report.mjs'
@@ -31,7 +31,9 @@ import { renderMarkdown } from './scan-report.mjs'
 // 15: a plugin as the external memory store (contributes.memory), which needs its two scopes.
 // 16: how a plugin's settings relate: bindsCredential and requiredUnless. engines.antumi must keep out
 //     hosts that would drop either or a memory store, as it has for check-ins.
-export const RULE_SET = 16
+// 17: buttons above the input and beside send (menus.composerHeader, menus.composerActions).
+// 18: commands that rewrite the message being written (commands[].draft), which need composer:draft.
+export const RULE_SET = 18
 
 export const RULES = {
   'package/path-escape': ['block', 'An entry path is absolute, uses "..", or contains a backslash or NUL'],
@@ -78,6 +80,7 @@ export const RULES = {
   'prompt/scope-missing': ['block', 'A promptContext needs conversations:content and conversations:send in access.antumi'],
   'memory/scope-missing': ['block', 'A memory store needs conversations:content and conversations:send in access.antumi'],
   'hook/scope-missing': ['block', 'A beforeTool needs conversations:content and tools:refuse in access.antumi'],
+  'draft/scope-missing': ['block', 'A command that rewrites the draft needs composer:draft in access.antumi'],
   'styles/palette-invalid': ['block', 'A palette file the app would refuse: too large, not JSON, the wrong shape, or a value that is not a plain colour'],
   'styles/theme-invalid': ['block', 'A Markdown theme file the app would refuse: too large, not JSON, or the wrong shape'],
   'access/backend-without-access': ['block', 'Declares events, schedules, commands, mentions, tools, quotas, check-ins or file viewers but has no access list'],
@@ -295,6 +298,9 @@ function analyze(bytes) {
   }
   if (manifest.contributes.beforeTool) {
     for (const scope of BEFORE_TOOL_SCOPES) if (!granted(scope)) add('hook/scope-missing', { file: 'manifest.json', excerpt: `beforeTool needs ${scope}`, detail: scope })
+  }
+  for (const command of manifest.contributes.commands ?? []) {
+    if (command.draft && !granted(DRAFT_SCOPE)) add('draft/scope-missing', { file: 'manifest.json', excerpt: `command ${command.id} needs ${DRAFT_SCOPE}`, detail: command.id })
   }
   const backend = [...BACKEND_KINDS, 'fileViewers'].filter((kind) => manifest.contributes[kind]?.length)
   if (backend.length && !manifest.hasAccess) add('access/backend-without-access', { file: 'manifest.json', excerpt: `declares ${backend.join(', ')}`, detail: backend.join(',') })

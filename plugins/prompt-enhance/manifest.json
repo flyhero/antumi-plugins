@@ -1,0 +1,95 @@
+{
+  "id": "antumi.prompt-enhance",
+  "version": "0.1.0",
+  "name": "增强提示词",
+  "description": "发送前用小模型把输入框里的消息改写得更清楚，看过再发。",
+  "translations": {
+    "en": {
+      "name": "Enhance prompt",
+      "description": "Has a small model make the message in the input clearer before you send it."
+    }
+  },
+  "icon": {
+    "file": "icon.svg"
+  },
+  "engines": {
+    "antumi": ">=0.23.4-beta.4 <1.0.0"
+  },
+  "contributes": {
+    "settings": [
+      {
+        "key": "requirements",
+        "type": "textarea",
+        "label": "增强要求",
+        "required": false,
+        "placeholder": "例如：一律用英文；结尾列出验收标准",
+        "hint": "可选。每次增强时附加在内置规则之后，最多 1000 字。",
+        "translations": {
+          "en": {
+            "label": "Requirements",
+            "placeholder": "For example: always in English; end with acceptance criteria",
+            "hint": "Optional. Added after the built-in rules each time, up to 1000 characters."
+          }
+        }
+      }
+    ],
+    "commands": [
+      {
+        "id": "enhance",
+        "title": "增强提示词",
+        "translations": {
+          "en": {
+            "title": "Enhance prompt"
+          }
+        },
+        "icon": {
+          "path": "M2.9 14.5 11.5 5.9a1.6 1.6 0 0 1 2.3 0l.3.3a1.6 1.6 0 0 1 0 2.3l-8.6 8.6a1.6 1.6 0 0 1-2.3 0l-.3-.3a1.6 1.6 0 0 1 0-2.3zM9.4 8l2.6 2.6M5.8 2.6v3.6M4 4.4h3.6M16.2 12.4V16M14.4 14.2H18M17.4 2.6v.01"
+        },
+        "draft": true
+      }
+    ],
+    "menus": {
+      "composerActions": [
+        "enhance"
+      ]
+    }
+  },
+  "entry": {
+    "runtime": "node",
+    "main": "main.mjs"
+  },
+  "access": {
+    "antumi": [
+      {
+        "scope": "composer:draft",
+        "why": "读取你正在写的消息，并换成改写后的",
+        "translations": {
+          "en": {
+            "why": "Reads the message you are writing and puts the rewritten one in its place"
+          }
+        }
+      },
+      {
+        "scope": "model:quick",
+        "why": "用小模型改写",
+        "translations": {
+          "en": {
+            "why": "Has a small model rewrite it"
+          }
+        }
+      },
+      {
+        "scope": "conversations:content",
+        "why": "读最近几条消息，弄清「它」「这个」指什么",
+        "translations": {
+          "en": {
+            "why": "Reads the last few messages to tell what \"it\" or \"this\" refers to"
+          }
+        }
+      }
+    ],
+    "network": [],
+    "files": [],
+    "processes": []
+  }
+}

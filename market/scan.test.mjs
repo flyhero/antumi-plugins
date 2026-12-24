@@ -19,7 +19,7 @@ const scan = (code, manifest = {}, options) => scanPackage(packageOf({ 'main.mjs
 const access = (extra) => ({ access: { antumi: [], network: [], files: [], processes: [], ...extra } })
 
 test('every rule has a block or review severity and the rule set is versioned', () => {
-  assert.equal(RULE_SET, 16)
+  assert.equal(RULE_SET, 18)
   for (const [id, [severity, message]] of Object.entries(RULES)) {
     assert.match(id, /^[a-z]+\/[a-z-]+$/)
     assert.ok(severity === 'block' || severity === 'review', id)
@@ -434,7 +434,7 @@ const built = existsSync(plugins) ? readdirSync(plugins).flatMap((slug) => (exis
 
 // Only a person can judge the script tag every frame's HTML has.
 test('none of the real built plugins trips a readable-code rule', { skip: built.length ? false : 'run npm run build first' }, () => {
-  assert.equal(built.length, 11)
+  assert.equal(built.length, 12)
   for (const zip of built) {
     const report = scanPackage(new Uint8Array(readFileSync(zip)))
     const code = report.findings.filter((f) => f.rule.startsWith('code/') || f.rule.startsWith('dynamic/') || (f.rule.startsWith('package/') && f.rule !== 'package/markup-script'))
