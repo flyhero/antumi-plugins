@@ -107,6 +107,54 @@
       }
     },
     {
+      "id": "antumi.hindsight",
+      "name": "Hindsight",
+      "description": "把 Hindsight 接成记忆库：发消息前带上相关记忆，并保存你说的话。",
+      "descriptionEn": "Use Hindsight as your memory store: bring relevant memories along before a message is sent, and keep what you say.",
+      "author": "flyhero",
+      "repository": "flyhero/antumi-plugins",
+      "tagPrefix": "hindsight-v",
+      "tag": "hindsight-v0.1.0",
+      "version": "0.1.0",
+      "asset": "antumi-plugin-hindsight-0.1.0.zip",
+      "sha256": "d02be95a723f665b31de222ba179a698d89993c3a703a16a0be2831b7dc53edb",
+      "code": true,
+      "contributes": [
+        "memory",
+        "settings",
+        "tools"
+      ],
+      "access": {
+        "antumi": [
+          {
+            "scope": "conversations:content",
+            "why": "读取你发出的消息，用来查找相关记忆并保存它"
+          },
+          {
+            "scope": "conversations:read",
+            "why": "知道消息属于哪个项目，用来按项目分开保存记忆"
+          },
+          {
+            "scope": "conversations:send",
+            "why": "把找到的记忆附在消息后面"
+          }
+        ],
+        "network": [
+          "https://api.hindsight.ai"
+        ],
+        "files": [],
+        "processes": [],
+        "networkFromSettings": true
+      },
+      "scanned": {
+        "at": "2026-12-24",
+        "rules": 16
+      },
+      "icon": {
+        "data": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzIwIiBoZWlnaHQ9IjMyMCIgdmlld0JveD0iMCAwIDMyMCAzMjAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHg9IjI0IiB5PSIyNCIgd2lkdGg9IjI3MiIgaGVpZ2h0PSIyNzIiIHJ4PSI2NCIgZmlsbD0iI0I0NTQxQSIvPgo8cGF0aCBkPSJNOTYgMTE4QTgwIDgwIDAgMSAxIDg0IDE4OCIgc3Ryb2tlPSIjRkZGRkZGIiBzdHJva2Utd2lkdGg9IjI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPHBhdGggZD0iTTkyIDY4VjEyMkgxNDYiIHN0cm9rZT0iI0ZGRkZGRiIgc3Ryb2tlLXdpZHRoPSIyNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CjxjaXJjbGUgY3g9IjE2MiIgY3k9IjE2NCIgcj0iMjAiIGZpbGw9IiNGRkZGRkYiLz4KPC9zdmc+Cg=="
+      }
+    },
+    {
       "id": "antumi.jira",
       "name": "Jira",
       "description": "通过 JQL 同步 Jira 工作项，导入详情和图片附件。",
@@ -203,6 +251,50 @@
       },
       "icon": {
         "data": "data:image/png;base64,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"
+      }
+    },
+    {
+      "id": "antumi.mem0",
+      "name": "Mem0",
+      "description": "把 Mem0 接成记忆库：发消息前带上相关记忆，并保存你说的话。",
+      "descriptionEn": "Use Mem0 as your memory store: bring relevant memories along before a message is sent, and keep what you say.",
+      "author": "flyhero",
+      "repository": "flyhero/antumi-plugins",
+      "tagPrefix": "mem0-v",
+      "tag": "mem0-v0.1.0",
+      "version": "0.1.0",
+      "asset": "antumi-plugin-mem0-0.1.0.zip",
+      "sha256": "de0241193f2f712f4127f53e381183f1620cae1c83dea17a23b0f94ecc604a77",
+      "code": true,
+      "contributes": [
+        "memory",
+        "settings",
+        "tools"
+      ],
+      "access": {
+        "antumi": [
+          {
+            "scope": "conversations:content",
+            "why": "读取你发出的消息，用来查找相关记忆并保存它"
+          },
+          {
+            "scope": "conversations:send",
+            "why": "把找到的记忆附在消息后面"
+          }
+        ],
+        "network": [
+          "https://api.mem0.ai"
+        ],
+        "files": [],
+        "processes": [],
+        "networkFromSettings": true
+      },
+      "scanned": {
+        "at": "2026-12-24",
+        "rules": 16
+      },
+      "icon": {
+        "data": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzIwIiBoZWlnaHQ9IjMyMCIgdmlld0JveD0iMCAwIDMyMCAzMjAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxwYXRoIGQ9Ik0xMjQgMjRWNjhNMTk2IDI0VjY4TTEyNCAyNTJWMjk2TTE5NiAyNTJWMjk2TTI0IDEyNEg2OE0yNCAxOTZINjhNMjUyIDEyNEgyOTZNMjUyIDE5NkgyOTYiIHN0cm9rZT0iIzBFOEE4MCIgc3Ryb2tlLXdpZHRoPSIyMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CjxyZWN0IHg9IjYwIiB5PSI2MCIgd2lkdGg9IjIwMCIgaGVpZ2h0PSIyMDAiIHJ4PSI0NCIgZmlsbD0iIzBFOEE4MCIvPgo8cGF0aCBkPSJNMTIyIDEwOEgxOThWMjEyTDE2MCAxODRMMTIyIDIxMloiIGZpbGw9IiNGRkZGRkYiLz4KPC9zdmc+Cg=="
       }
     },
     {
