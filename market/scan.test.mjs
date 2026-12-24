@@ -434,7 +434,7 @@ const built = existsSync(plugins) ? readdirSync(plugins).flatMap((slug) => (exis
 
 // Only a person can judge the script tag every frame's HTML has.
 test('none of the real built plugins trips a readable-code rule', { skip: built.length ? false : 'run npm run build first' }, () => {
-  assert.equal(built.length, 9)
+  assert.equal(built.length, 10)
   for (const zip of built) {
     const report = scanPackage(new Uint8Array(readFileSync(zip)))
     const code = report.findings.filter((f) => f.rule.startsWith('code/') || f.rule.startsWith('dynamic/') || (f.rule.startsWith('package/') && f.rule !== 'package/markup-script'))
