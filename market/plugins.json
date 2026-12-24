@@ -301,6 +301,58 @@
       }
     },
     {
+      "id": "forever999.thinking-translate",
+      "name": "对话与思考转译润色",
+      "description": "在跟随会话的面板中将英文回复、工具步骤摘要、会话标题与粘贴的思考链转译为中文或其他目标语言，默认关闭，支持免费机翻（Google Translate / MyMemory）、Antumi 小模型与自定义 OpenAI 兼容渠道。",
+      "descriptionEn": "Translates and polishes conversation replies, tool summaries, session titles, and pasted reasoning chains in a session-following panel. Off by default; supports free machine translation (Google Translate / MyMemory), Antumi small models, or custom OpenAI-compatible endpoints.",
+      "author": "QH4Ze",
+      "repository": "QH4Ze/antumi-plugin-thinking-translate",
+      "tag": "v0.1.1",
+      "version": "0.1.1",
+      "asset": "antumi-plugin-thinking-translate-0.1.1.zip",
+      "sha256": "f4112617322511d296cb362134c2e8e8ac02db6ccea1a04590fecea2f2cc5fd1",
+      "code": true,
+      "contributes": [
+        "events",
+        "pages",
+        "views"
+      ],
+      "access": {
+        "antumi": [
+          {
+            "scope": "conversations:content",
+            "why": "读取当前会话的回复内容与工具步骤摘要以进行转译"
+          },
+          {
+            "scope": "conversations:read",
+            "why": "读取当前会话标题与状态，并监听回合结束事件刷新转译面板"
+          },
+          {
+            "scope": "model:quick",
+            "why": "在「Antumi 小模型」模式下调用宿主小模型进行翻译与润色"
+          },
+          {
+            "scope": "tasks:read",
+            "why": "在任务面板中定位关联的会话以便读取待转译内容"
+          }
+        ],
+        "network": [
+          "https://api.mymemory.translated.net",
+          "https://translate.googleapis.com"
+        ],
+        "files": [],
+        "processes": [],
+        "networkFromSettings": true
+      },
+      "scanned": {
+        "at": "2026-12-24",
+        "rules": 14
+      },
+      "icon": {
+        "path": "M3 5h8M7 3v2M5 5c.6 2.6 2.1 4.8 4.4 6.2M9.5 5c-.7 2.8-2.5 5.1-5.5 6.6M11 17l3.2-8 3.2 8M12.1 14.5h4.2"
+      }
+    },
+    {
       "id": "pixel-office.ai",
       "name": "AI 办公室",
       "description": "在办公室里实时查看会话状态，或按团队查看导入的成员名单。",
