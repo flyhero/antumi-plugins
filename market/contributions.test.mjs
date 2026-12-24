@@ -58,6 +58,32 @@ test('a promptContext needs both of its scopes', () => {
   assert.equal(scan({ access: null }).findings.filter((f) => f.rule === 'prompt/scope-missing').length, 2)
 })
 
+test('the contract reads a memory store as the app does', () => {
+  for (const memory of [{ label: 'Mem0' }, { label: 'x'.repeat(64), remember: false }, { label: 'Mem0', remember: true, translations: { 'pt-BR': { label: 'Mem0' }, ja: {} } }]) {
+    assert.deepEqual(read({ memory }).manifest?.contributes, { memory }, JSON.stringify(memory))
+  }
+  for (const memory of [{}, { label: '' }, { label: 'x'.repeat(65) }, [{ label: 'Mem0' }], 'Mem0']) refused({ memory }, /memory needs a label/)
+  for (const translations of [[], { pt_BR: {} }, { en: 'Mem0' }, { en: { label: '' } }, Object.fromEntries('aa ab af ak am an ar as av ay az ba be bg bm bn bo'.split(' ').map((tag) => [tag, {}]))]) {
+    refused({ memory: { label: 'Mem0', translations } }, /translations/)
+  }
+  refused({ memory: { label: 'Mem0', remember: 'yes' } }, /remember/)
+})
+
+test('a memory store needs both of its scopes and an entry', () => {
+  const engines = { antumi: '>=0.23.4-beta.4' }
+  const declared = { memory: { label: 'Mem0', remember: true } }
+  const scan = (access) => scanPackage(packageOf({}, { engines, contributes: declared, ...access }))
+  assert.deepEqual(rulesOf(scan(grants('conversations:content', 'conversations:send'))), [])
+  for (const have of [['conversations:content'], ['conversations:send'], []]) {
+    const report = scan(grants(...have))
+    assert.deepEqual([...new Set(rulesOf(report))], ['memory/scope-missing'], have.join())
+    assert.equal(report.findings.length, 2 - have.length)
+    assert.equal(report.verdict, 'blocked')
+  }
+  assert.equal(scan({ access: null }).findings.filter((f) => f.rule === 'memory/scope-missing').length, 2)
+  assert.throws(() => scanPackage(packageOf({}, { engines, contributes: declared, entry: null, ...grants('conversations:content', 'conversations:send') })), /requires a node entry/)
+})
+
 test('a mention source without any access is blocked as a backend', () => {
   assert.deepEqual(rulesOf(scanPackage(packageOf({}, { contributes: { mentions: [{ id: 'docs', label: 'Docs' }] }, access: null }))), ['access/backend-without-access'])
 })
@@ -200,6 +226,18 @@ test('all engine alternatives exclude hosts that silently discard check-ins', ()
   for (const range of [null, '*', '>=0.23.4-beta.2', '>=0.23.4-alpha.10', '^0.23.4', '~0.23.4', '>=0.24.0 || *', '>=0.24.0 || >=0.10.0', '>=0.24.0 garbage']) {
     assert.match(readRange(range).errors.join(' '), /engines.antumi/)
   }
+})
+
+test('a memory store or a setting tied to another needs the floor that keeps out hosts which drop it', () => {
+  const readRange = (antumi, contributes) => readManifest(Buffer.from(JSON.stringify({ id: 'acme.demo', version: '1.0.0', engines: { antumi }, entry: { runtime: 'node', main: 'main.mjs' }, contributes })))
+  const server = { key: 'server', type: 'url', label: 'Server', required: false }
+  const token = { key: 'token', type: 'secret', label: 'Token', required: true, requiredUnless: 'server' }
+  const go = { commands: [{ id: 'go', title: 'Go' }] }
+  for (const [name, contributes] of [['memory store', { memory: { label: 'Mem0' } }], ['bindsCredential', { ...go, settings: [{ ...server, bindsCredential: true }] }], ['requiredUnless', { ...go, settings: [server, token] }]]) {
+    for (const range of ['>=0.23.4-beta.4', '>=0.23.4-beta.4 <1.0.0', '>=0.23.4 || >=1.0.0']) assert.ok(readRange(range, contributes).manifest, `${name} ${range}`)
+    for (const range of [null, '*', '>=0.23.4-beta.3', '^0.23.4', '>=0.24.0 || >=0.23.4-beta.3']) assert.match(readRange(range, contributes).errors.join(' '), new RegExp(`>=0\\.23\\.4-beta\\.4 or later in every range for .*${name}`))
+  }
+  assert.ok(readRange('*', { ...go, settings: [server] }).manifest)
 })
 
 const word = (extra = {}) => ({ id: 'word', title: 'Word', translations: { en: { title: 'Word' } }, extensions: ['docx'], entry: 'word/index.html', ...extra })

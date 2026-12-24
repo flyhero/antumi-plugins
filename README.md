@@ -1,6 +1,6 @@
 # Antumi Plugins
 
-Antumi 官方插件仓库。按插件身份组织目录，统一开发工具和构建流程，每个插件独立版本、独立 ZIP、独立发布。目前有八个任务来源和一个文件预览插件；SDK 还支持页面、面板、命令、事件、智能体工具、额度等，见[插件参考](https://github.com/flyhero/antumi/blob/main/docs/PLUGINS.md)。
+Antumi 官方插件仓库。按插件身份组织目录，统一开发工具和构建流程，每个插件独立版本、独立 ZIP、独立发布。目前有八个任务来源、一个文件预览插件和两个记忆库插件；SDK 还支持页面、面板、命令、事件、智能体工具、额度等，见[插件参考](https://github.com/flyhero/antumi/blob/main/docs/PLUGINS.md)。
 
 ## 提交你自己的插件
 
@@ -23,6 +23,8 @@ Antumi 官方插件仓库。按插件身份组织目录，统一开发工具和�
 | [GitLab](plugins/gitlab/README.md) | antumi-plugin-gitlab | antumi.gitlab | gitlab | gitlab-vX.Y.Z |
 | [CNB](plugins/cnb/README.md) | antumi-plugin-cnb | antumi.cnb | cnb | cnb-vX.Y.Z |
 | [Word 与 Excel 预览](plugins/office-viewer/README.md) | antumi-plugin-office-viewer | antumi.office-viewer | 无 | office-viewer-vX.Y.Z |
+| [Mem0](plugins/mem0/README.md) | antumi-plugin-mem0 | antumi.mem0 | 无 | mem0-vX.Y.Z |
+| [Hindsight](plugins/hindsight/README.md) | antumi-plugin-hindsight | antumi.hindsight | 无 | hindsight-vX.Y.Z |
 
 ## 开发
 

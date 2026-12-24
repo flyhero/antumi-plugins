@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url'
 import { PackageError, isSafePath, readArchive } from './plugin-archive.mjs'
 import { analyzeSource, isAntumiPath, readability } from './code-facts.mjs'
 import { parseScripts } from './js-syntax.mjs'
-import { BACKEND_KINDS, BEFORE_TOOL_SCOPES, PROMPT_CONTEXT_SCOPES, accessItems, contributedFiles, contributedFolders, contributionKinds, declaredOrigins, fileExtensions, frameDirectory, framedEntries, hasCode, iconDataUrl, iconFileProblem, iconOf, indexAccess, mcpMains, pageEntries, readManifest, viewerEntries } from './manifest-contract.mjs'
+import { BACKEND_KINDS, BEFORE_TOOL_SCOPES, MEMORY_SCOPES, PROMPT_CONTEXT_SCOPES, accessItems, contributedFiles, contributedFolders, contributionKinds, declaredOrigins, fileExtensions, frameDirectory, framedEntries, hasCode, iconDataUrl, iconFileProblem, iconOf, indexAccess, mcpMains, pageEntries, readManifest, viewerEntries } from './manifest-contract.mjs'
 import { styleFileProblem } from './style-files.mjs'
 import { EVENT_SCOPES, HOST_METHODS } from './host-methods.mjs'
 import { renderMarkdown } from './scan-report.mjs'
@@ -28,7 +28,10 @@ import { renderMarkdown } from './scan-report.mjs'
 //     A page's host.call is a call to the plugin's own backend, not a host method.
 // 14: file viewers. Their frame has no network, so what lies only in their directories gets no host findings,
 //     and the ways past that policy (viewer/network) are refused.
-export const RULE_SET = 14
+// 15: a plugin as the external memory store (contributes.memory), which needs its two scopes.
+// 16: how a plugin's settings relate: bindsCredential and requiredUnless. engines.antumi must keep out
+//     hosts that would drop either or a memory store, as it has for check-ins.
+export const RULE_SET = 16
 
 export const RULES = {
   'package/path-escape': ['block', 'An entry path is absolute, uses "..", or contains a backslash or NUL'],
@@ -73,6 +76,7 @@ export const RULES = {
   'host/unknown-method': ['review', 'A host method this scan does not know: a typo, one Antumi does not have, or one newer than the scan table'],
   'events/scope-missing': ['block', 'A subscribed event needs a scope that access.antumi does not list'],
   'prompt/scope-missing': ['block', 'A promptContext needs conversations:content and conversations:send in access.antumi'],
+  'memory/scope-missing': ['block', 'A memory store needs conversations:content and conversations:send in access.antumi'],
   'hook/scope-missing': ['block', 'A beforeTool needs conversations:content and tools:refuse in access.antumi'],
   'styles/palette-invalid': ['block', 'A palette file the app would refuse: too large, not JSON, the wrong shape, or a value that is not a plain colour'],
   'styles/theme-invalid': ['block', 'A Markdown theme file the app would refuse: too large, not JSON, or the wrong shape'],
@@ -285,6 +289,9 @@ function analyze(bytes) {
   }
   if (manifest.contributes.promptContext) {
     for (const scope of PROMPT_CONTEXT_SCOPES) if (!granted(scope)) add('prompt/scope-missing', { file: 'manifest.json', excerpt: `promptContext needs ${scope}`, detail: scope })
+  }
+  if (manifest.contributes.memory) {
+    for (const scope of MEMORY_SCOPES) if (!granted(scope)) add('memory/scope-missing', { file: 'manifest.json', excerpt: `memory needs ${scope}`, detail: scope })
   }
   if (manifest.contributes.beforeTool) {
     for (const scope of BEFORE_TOOL_SCOPES) if (!granted(scope)) add('hook/scope-missing', { file: 'manifest.json', excerpt: `beforeTool needs ${scope}`, detail: scope })

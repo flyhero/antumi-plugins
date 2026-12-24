@@ -7,12 +7,14 @@ import { isSafePath } from './plugin-archive.mjs'
 import { promptPatternProblem } from './prompt-pattern.mjs'
 
 export const SCOPES = ['tasks:read', 'tasks:write', 'tasks:edit', 'conversations:read', 'conversations:content', 'conversations:send', 'conversations:manage', 'tools:refuse', 'workspace:read', 'sources:read', 'agents:read', 'usage:read', 'routines:run', 'model:quick', 'notify']
-export const KINDS = ['sources', 'pages', 'skills', 'chatCommands', 'mcpServers', 'pets', 'settings', 'events', 'schedules', 'commands', 'menus', 'views', 'mentions', 'promptContext', 'beforeTool', 'tools', 'quotas', 'checkins', 'fileViewers', 'markdownThemes', 'palettes']
+export const KINDS = ['sources', 'pages', 'skills', 'chatCommands', 'mcpServers', 'pets', 'settings', 'events', 'schedules', 'commands', 'menus', 'views', 'mentions', 'promptContext', 'memory', 'beforeTool', 'tools', 'quotas', 'checkins', 'fileViewers', 'markdownThemes', 'palettes']
 // Declarations whose code runs in the plugin's backend when they fire (rule set 2).
-// promptContext and beforeTool have scope rules of their own.
+// promptContext, memory and beforeTool have scope rules of their own.
 export const BACKEND_KINDS = ['events', 'schedules', 'commands', 'mentions', 'tools', 'quotas', 'checkins']
 // What a promptContext reads and adds to, so both scopes are needed (PROMPT_CONTEXT_SCOPES in the protocol).
 export const PROMPT_CONTEXT_SCOPES = ['conversations:content', 'conversations:send']
+// The memory store reads and adds to the same message (MEMORY_SCOPES in the protocol).
+export const MEMORY_SCOPES = PROMPT_CONTEXT_SCOPES
 // What a beforeTool reads and may do (BEFORE_TOOL_SCOPES in the protocol).
 export const BEFORE_TOOL_SCOPES = ['conversations:content', 'tools:refuse']
 const BEFORE_TOOL_KINDS = ['command', 'edit', 'other']
@@ -23,6 +25,7 @@ const VIEW_RENDERS = ['declarative', 'frame']
 const ID32 = /^[a-z][a-z0-9-]{0,31}$/
 // What a file viewer opens: lowercase, without the dot (PluginFileViewer in the protocol).
 const EXTENSION = /^[a-z0-9][a-z0-9_+-]{0,15}$/
+const SETTING_KEY = /^[a-z][a-zA-Z0-9]{0,31}$/
 const SETTING_TYPES = ['text', 'url', 'textarea', 'select', 'boolean', 'secret']
 const MENU_PLACES = ['task', 'conversation', 'message', 'file', 'titlebar', 'composer']
 
@@ -33,6 +36,11 @@ const isLabel = (value) => typeof value === 'string' && value.length >= 1 && val
 // translations: { en: { <key>? } } as the app reads it.
 const isTranslated = (value, key) => value === undefined || (isObject(value) && isObject(value.en) && (value.en[key] === undefined || isLabel(value.en[key])))
 const isText = (value, max = 4096) => typeof value === 'string' && value.length > 0 && value.length <= max
+// A canonical BCP 47 tag, as InterfaceLanguage in the protocol takes it.
+const isLanguage = (tag) => {
+  if (tag.length < 1 || tag.length > 64) return false
+  try { return Intl.getCanonicalLocales(tag)[0] === tag } catch { return false }
+}
 // A plugin's, a page's or a command's icon as Antumi takes it: one SVG path, path commands and numbers only,
 // never markup or an image address; a stroke on a 20px grid, or with fill a solid mark on 24px.
 export const isIcon = (value) => isObject(value) && Object.keys(value).every((key) => key === 'path' || key === 'fill') && typeof value.path === 'string' && value.path.length >= 1 && value.path.length <= 2048 && /^[Mm][MmLlHhVvCcSsQqTtAaZz0-9eE+.,\s-]+$/.test(value.path) && (value.fill === undefined || typeof value.fill === 'boolean')
@@ -118,11 +126,35 @@ export const isHttpsOrigin = (value) => {
   }
 }
 
+// Why a plugin setting's bindsCredential or requiredUnless is refused, or null (PluginSettingField and
+// unlessProblem in the protocol).
+function settingRelationProblem(item, settings) {
+  const { bindsCredential, requiredUnless } = item
+  if (bindsCredential !== undefined && typeof bindsCredential !== 'boolean') return 'bindsCredential must be true or false'
+  if (bindsCredential && item.type === 'secret') return 'bindsCredential goes on the setting the secrets are for, not on a secret'
+  if (requiredUnless === undefined) return null
+  if (typeof requiredUnless !== 'string' || !SETTING_KEY.test(requiredUnless)) return 'requiredUnless must be the key of another setting'
+  if (item.required !== true || item.type === 'boolean') return 'requiredUnless needs required: true and a type other than boolean'
+  if (requiredUnless === item.key) return 'requiredUnless names the setting itself'
+  const other = settings.find((each) => each?.key === requiredUnless)
+  if (!other) return `requiredUnless names ${requiredUnless}, which is not a setting of this plugin`
+  return other.type === 'boolean' ? `requiredUnless names ${requiredUnless}, a boolean, which is never empty` : null
+}
+
 // Why a promptContext declaration is refused (one object, not a list), or null.
 function promptContextProblem(item) {
   if (!isObject(item) || !isLabel(item.label) || !isTranslated(item.translations, 'label') || !isObject(item.match)) return 'needs a label and a match'
   if (item.match.keywords === undefined && item.match.pattern === undefined) return 'match needs keywords or a pattern'
   return matchProblem(item.match)
+}
+
+// Why a memory store declaration is refused (one object too), or null (PluginMemoryDeclaration in the protocol).
+function memoryProblem(item) {
+  if (!isObject(item) || !isLabel(item.label)) return 'needs a label of up to 64 characters'
+  const { translations, remember } = item
+  if (translations !== undefined && !(isObject(translations) && Object.keys(translations).length <= 16 && Object.entries(translations).every(([tag, text]) => isLanguage(tag) && isObject(text) && (text.label === undefined || isLabel(text.label))))) return 'translations must give up to 16 languages, keyed by canonical BCP 47 tag, each a label of up to 64 characters'
+  if (remember !== undefined && typeof remember !== 'boolean') return 'remember must be true or false'
+  return null
 }
 
 // Why a beforeTool declaration is refused (one object too), or null. Without keywords or a pattern it
@@ -162,15 +194,23 @@ function toolProblem(item) {
   return null
 }
 
-const CHECKINS_SINCE = '0.23.4-beta.3'
+// What an older host drops while installing the rest of the plugin, and the first Antumi that reads
+// each: PLUGIN_ENGINE_FLOORS in the protocol, in its order.
+const hasSetting = (key) => ({ settings }) => Array.isArray(settings) && settings.some((setting) => isObject(setting) && setting[key] !== undefined)
+const ENGINE_FLOORS = [
+  { since: '0.23.4-beta.4', name: 'a memory store', declared: ({ memory }) => isObject(memory) },
+  { since: '0.23.4-beta.4', name: 'a setting that has bindsCredential', declared: hasSetting('bindsCredential') },
+  { since: '0.23.4-beta.4', name: 'a setting that has requiredUnless', declared: hasSetting('requiredUnless') },
+  { since: '0.23.4-beta.3', name: 'check-ins', declared: ({ checkins }) => Array.isArray(checkins) && checkins.length > 0 }
+]
 
-// An older host can install a plugin while discarding its check-ins. Match the app's explicit floor
-// on every alternative, even for ranges semver could otherwise infer a lower bound for.
-function checkinEnginesReady(range) {
+// Every alternative has to state the floor itself, even for ranges semver could otherwise infer a
+// lower bound for.
+function enginesStartAt(range, since) {
   if (!isText(range, 100) || !validRange(range)) return false
   return range.split('||').every((alternative) => alternative.trim().split(/\s+/).some((part) => {
     const version = /^>=(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/.exec(part)?.[1]
-    return version && valid(version) && gte(version, CHECKINS_SINCE)
+    return version && valid(version) && gte(version, since)
   }))
 }
 
@@ -222,6 +262,12 @@ export function readManifest(bytes) {
         else contributes.promptContext = list
         continue
       }
+      if (kind === 'memory') {
+        const problem = memoryProblem(list)
+        if (problem) fail(`contributes.memory ${problem}`)
+        else contributes.memory = list
+        continue
+      }
       if (kind === 'beforeTool') {
         const problem = beforeToolProblem(list)
         if (problem) fail(`contributes.beforeTool ${problem}`)
@@ -242,7 +288,9 @@ export function readManifest(bytes) {
         // A slash command either expands a prompt or runs one of the plugin's own commands (run).
         else if (kind === 'chatCommands') { if (!isText(item.name, 100) || typeof item.description !== 'string' || !(isText(item.run, 64) || isText(item.prompt, 20000))) fail(`${at} needs name, description and prompt or run`) }
         else if (kind === 'settings') {
-          if (typeof item.key !== 'string' || !/^[a-z][a-zA-Z0-9]{0,31}$/.test(item.key) || !SETTING_TYPES.includes(item.type) || !isText(item.label, 200) || typeof item.required !== 'boolean') fail(`${at} needs a key, a known type, a label and required`)
+          if (typeof item.key !== 'string' || !SETTING_KEY.test(item.key) || !SETTING_TYPES.includes(item.type) || !isText(item.label, 200) || typeof item.required !== 'boolean') fail(`${at} needs a key, a known type, a label and required`)
+          const problem = settingRelationProblem(item, list)
+          if (problem) fail(`${at}.${problem}`)
         }
         else if (kind === 'schedules') {
           const every = Number.isInteger(item.every) && item.every >= 5 && item.every <= 7 * 24 * 60
@@ -289,9 +337,11 @@ export function readManifest(bytes) {
       if (new Set(names).size !== names.length) fail(`contributes.${kind} lists the same ${identity ?? 'event'} twice`)
       if (list.length) contributes[kind] = list
     }
+    const floor = ENGINE_FLOORS.find(({ since, declared }) => declared(contributes) && !enginesStartAt(raw.engines?.antumi, since))
+    if (floor) fail(`engines.antumi must specify >=${floor.since} or later in every range for ${floor.name}`)
     if (contributes.quotas && !entry) fail('contributes.quotas requires a node entry')
+    if (contributes.memory && !entry) fail('contributes.memory requires a node entry')
     if (contributes.checkins) {
-      if (!checkinEnginesReady(raw.engines?.antumi)) fail(`engines.antumi must specify >=${CHECKINS_SINCE} or later in every range for check-ins`)
       const quotas = new Set((contributes.quotas ?? []).map((quota) => quota?.id))
       const targets = contributes.checkins.map((item) => item?.target?.quota).filter((id) => typeof id === 'string')
       if (new Set(targets).size !== targets.length) fail('contributes.checkins targets the same quota twice')
