@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 import { addMemory, deleteMemory, searchMemories, type Mem0Call } from './mem0-client.js'
+import { cloudApi } from './mem0-cloud.js'
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 const call = (answer: () => Response | Promise<Response>, signal = new AbortController().signal) => {
   const fetch = vi.fn<typeof globalThis.fetch>(async () => answer())
-  const made: Mem0Call = { apiKey: 'm0-secret', locale: 'zh-CN', signal, fetch }
+  const made: Mem0Call = { api: cloudApi('m0-secret'), hasKey: true, locale: 'zh-CN', signal, fetch }
   return { made, fetch, sent: () => {
     const [url, init] = fetch.mock.calls[0]!
     return { url, method: init?.method, headers: init?.headers, body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined, signal: init?.signal }
@@ -12,7 +13,7 @@ const call = (answer: () => Response | Promise<Response>, signal = new AbortCont
 }
 const failure = (run: Promise<unknown>) => run.then(() => 'nothing', (error: Error) => error.message)
 
-describe('the Mem0 client', () => {
+describe('the Mem0 client, on the cloud', () => {
   it('searches with the entity id inside filters and a Token header', async () => {
     const { made, sent } = call(() => json({ results: [{ id: 'a', memory: 'likes tea', score: 0.9 }, { id: 'b' }] }))
     expect(await searchMemories(made, 'drinks', 'me', 3)).toEqual([{ id: 'a', memory: 'likes tea' }])

@@ -1,28 +1,27 @@
 import { PluginError, pickText } from '@antumi/plugin-sdk'
 import { z } from 'zod'
-
-// The hosted Mem0 Platform; a self-hosted server has other paths and another kind of auth.
-const BASE = 'https://api.mem0.ai'
+import type { Mem0Api, Mem0Request } from './mem0-api.js'
 
 export type Memory = { id: string; memory: string }
-export type Mem0Call = { apiKey: string; locale: string; signal: AbortSignal; fetch: typeof fetch }
+// hasKey: whether the api's headers carry one, for what a 401 says.
+export type Mem0Call = { api: Mem0Api; hasKey: boolean; locale: string; signal: AbortSignal; fetch: typeof fetch }
 
 const Found = z.object({ results: z.array(z.unknown()) })
 const Entry = z.object({ id: z.string(), memory: z.string() })
-// An add is queued (PENDING), or with infer false already done; only FAILED says nothing was kept.
+// The cloud queues an add (PENDING), or with infer false has done it, and only FAILED says nothing was
+// kept; a self-hosted server answers with the memories it made, which may rightly be none.
 const Added = z.object({ status: z.string().optional() })
 
 export async function searchMemories(call: Mem0Call, query: string, userId: string, topK: number): Promise<Memory[]> {
-  const response = await request(call, 'POST', '/v3/memories/search/', { query, filters: { user_id: userId }, top_k: topK })
+  const response = await request(call, call.api.search(query, userId, topK))
   return (await read(call, response, Found)).results.flatMap((each) => {
     const entry = Entry.safeParse(each)
     return entry.success ? [entry.data] : []
   })
 }
 
-// infer false stores the text as written; otherwise Mem0 extracts what to remember from it.
 export async function addMemory(call: Mem0Call, text: string, userId: string, options: { infer?: false } = {}): Promise<void> {
-  const response = await request(call, 'POST', '/v3/memories/add/', { messages: [{ role: 'user', content: text }], user_id: userId, ...options })
+  const response = await request(call, call.api.add(text, userId, options))
   if ((await read(call, response, Added)).status === 'FAILED') {
     throw new PluginError(pickText({ 'zh-CN': 'Mem0 没能保存这条记忆', en: 'Mem0 could not save the memory' }, call.locale))
   }
@@ -30,17 +29,17 @@ export async function addMemory(call: Mem0Call, text: string, userId: string, op
 
 // False when there is no memory by that id.
 export async function deleteMemory(call: Mem0Call, id: string): Promise<boolean> {
-  const response = await request(call, 'DELETE', `/v1/memories/${encodeURIComponent(id)}/`, undefined, [404])
+  const response = await request(call, call.api.remove(id), [404])
   return response.status !== 404
 }
 
 // Every failure is put in our own words: fetch's own messages can quote the header that holds the key.
-async function request(call: Mem0Call, method: 'POST' | 'DELETE', path: string, body?: unknown, allowed: number[] = []): Promise<Response> {
+async function request(call: Mem0Call, { method, path, body }: Mem0Request, allowed: number[] = []): Promise<Response> {
   let response: Response
   try {
-    response = await call.fetch(`${BASE}${path}`, {
+    response = await call.fetch(`${call.api.base}${path}`, {
       method,
-      headers: { Authorization: `Token ${call.apiKey}`, Accept: 'application/json', 'Content-Type': 'application/json' },
+      headers: { ...call.api.headers, Accept: 'application/json', 'Content-Type': 'application/json' },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       redirect: 'error',
       signal: call.signal
@@ -50,6 +49,7 @@ async function request(call: Mem0Call, method: 'POST' | 'DELETE', path: string, 
   }
   if (response.ok || allowed.includes(response.status)) return response
   if (response.status === 401) {
+    if (!call.hasKey) throw new PluginError(pickText({ 'zh-CN': '这台 Mem0 服务器需要 API Key（401），请在插件设置里填写', en: 'This Mem0 server needs an API key (401); add it in the plugin settings' }, call.locale))
     throw new PluginError(pickText({ 'zh-CN': 'Mem0 拒绝了 API Key（401），请在插件设置里检查', en: 'Mem0 refused the API key (401); check it in the plugin settings' }, call.locale))
   }
   throw new PluginError(pickText({ 'zh-CN': `Mem0 返回了 ${response.status}`, en: `Mem0 answered ${response.status}` }, call.locale))

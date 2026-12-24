@@ -46,7 +46,7 @@ describe('recall', () => {
   it('lets failures surface', async () => {
     await expect(plugin({ status: 401 }).host.recall({ text: 'anything' })).rejects.toThrow('API Key（401）')
     await expect(plugin({ status: 503 }).host.recall({ text: 'anything' })).rejects.toThrow('503')
-    await expect(plugin({ secrets: {} }).host.recall({ text: 'anything' })).rejects.toThrow('API Key')
+    await expect(plugin({ secrets: {} }).host.recall({ text: 'anything' })).rejects.toThrow(/API Key.*服务器地址/)
   })
 })
 
