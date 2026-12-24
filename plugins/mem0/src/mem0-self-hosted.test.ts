@@ -67,17 +67,8 @@ describe('a self-hosted server', () => {
   })
 })
 
-describe('a key of the other side', () => {
-  it('is not sent', async () => {
-    const own = selfHosted(() => json(FOUND), { secrets: { apiKey: 'm0-cloud-key' } })
-    await expect(own.host.recall({ text })).rejects.toThrow('没有发给自建服务器')
-    const cloud = selfHosted(() => json(FOUND), { settings: { serverUrl: '' }, secrets: { apiKey: 'm0sk_secret' } })
-    await expect(cloud.host.recall({ text })).rejects.toThrow('没有发给 Mem0 云端')
-    expect(own.fetch).not.toHaveBeenCalled()
-    expect(cloud.fetch).not.toHaveBeenCalled()
-  })
-
-  it('leaves neither side to go on without what it needs', async () => {
+describe('with neither a server nor a key', () => {
+  it('sends nothing and names both ways out', async () => {
     const none = selfHosted(() => json(FOUND), { settings: { serverUrl: '' } })
     await expect(none.host.recall({ text })).rejects.toThrow('请先在插件设置里填写 Mem0 的 API Key；用自建的 Mem0 则填写服务器地址')
     expect(none.fetch).not.toHaveBeenCalled()

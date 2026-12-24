@@ -20,27 +20,14 @@ export function mem0Call(context: Mem0Context, fetcher: typeof fetch): Mem0Call 
 
 const key = ({ secrets }: Mem0Context) => secrets.apiKey?.trim() || undefined
 
-// Antumi keeps the key when the address changes, so one that is plainly the other side's by its
-// prefix is not sent.
 function mem0Api(context: Mem0Context): Mem0Api {
   const { settings, locale } = context
   const apiKey = key(context)
   const server = typeof settings.serverUrl === 'string' ? settings.serverUrl.trim() : ''
-  if (server) {
-    const base = serverAddress(server, settings.http === 'any', locale)
-    if (apiKey?.startsWith('m0-')) throw new PluginError(pickText({
-      'zh-CN': '填的 API Key 是 Mem0 云端的，没有发给自建服务器。请在插件设置里换成这台服务器的 Key；没开启认证就清掉它',
-      en: 'The API key is for the Mem0 cloud and was not sent to your own server. Replace it with that server\'s key in the plugin settings, or clear it if authentication is off'
-    }, locale))
-    return selfHostedApi(base, apiKey)
-  }
+  if (server) return selfHostedApi(serverAddress(server, settings.http === 'any', locale), apiKey)
   if (!apiKey) throw new PluginError(pickText({
     'zh-CN': '请先在插件设置里填写 Mem0 的 API Key；用自建的 Mem0 则填写服务器地址',
     en: 'Set the Mem0 API key in the plugin settings first, or the server address if you host Mem0 yourself'
-  }, locale))
-  if (apiKey.startsWith('m0sk_')) throw new PluginError(pickText({
-    'zh-CN': '填的 API Key 是自建服务器的，没有发给 Mem0 云端。请在插件设置里填写服务器地址，或换成云端的 Key',
-    en: 'The API key is for a self-hosted server and was not sent to the Mem0 cloud. Fill in the server address in the plugin settings, or use a cloud key'
   }, locale))
   return cloudApi(apiKey)
 }

@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises'
+import { PluginManifest } from '@antumi/plugin-sdk'
 import { testPlugin } from '@antumi/plugin-sdk/testing'
 import { describe, expect, it, vi } from 'vitest'
 // @ts-expect-error the market scripts carry no types
@@ -106,5 +107,12 @@ describe('the manifest', () => {
     const read = readManifest(await readFile(new URL('../manifest.json', import.meta.url)))
     expect(read.errors).toBeUndefined()
     expect(read.manifest.contributes.memory).toEqual(manifest.contributes.memory)
+  })
+
+  it('ties the key to the server address, and asks for one only without an address', () => {
+    // Read by the SDK, whose older versions drop both.
+    const settings = PluginManifest.parse(manifest).contributes.settings
+    expect(settings?.find((field) => field.key === 'serverUrl')).toMatchObject({ required: false, bindsCredential: true })
+    expect(settings?.find((field) => field.key === 'apiKey')).toMatchObject({ type: 'secret', required: true, requiredUnless: 'serverUrl' })
   })
 })
