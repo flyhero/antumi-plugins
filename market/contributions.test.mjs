@@ -175,6 +175,20 @@ test('a beforeTool needs both of its scopes, and tools an access list', () => {
   assert.deepEqual(rulesOf(scanPackage(packageOf({}, { contributes: { tools: [tool()] }, access: null }))), ['access/backend-without-access'])
 })
 
+test('a command that rewrites the draft needs composer:draft, and gaining it widens the access', () => {
+  const polish = (extra = {}) => ({ commands: [{ id: 'polish', title: 'Polish', draft: true, ...extra }], menus: { composerActions: ['polish'] } })
+  assert.equal(read(polish()).manifest.contributes.commands[0].draft, true)
+  for (const draft of [false, 'yes', {}]) refused(polish({ draft }), /draft can only be true/)
+  const pack = (version, contributes, ...scopes) => packageOf({}, { version, contributes, ...grants(...scopes) })
+  assert.deepEqual(rulesOf(scanPackage(pack('1.0.0', polish(), 'composer:draft'))), [])
+  const without = scanPackage(pack('1.0.0', polish()))
+  assert.deepEqual(rulesOf(without), ['draft/scope-missing'])
+  assert.equal(without.verdict, 'blocked')
+  const wider = scanPackage(pack('1.1.0', polish(), 'composer:draft'), { previous: pack('1.0.0', { commands: [{ id: 'polish', title: 'Polish' }] }) })
+  assert.equal(wider.accessWidened, true)
+  assert.deepEqual(wider.previous.accessAdded.antumi, ['composer:draft'])
+})
+
 test('a release that starts refusing what agents do has widened its access', () => {
   const version = (number, contributes, ...scopes) => packageOf({}, { version: number, contributes, ...grants(...scopes) })
   const commands = [{ id: 'go', title: 'Go' }]
