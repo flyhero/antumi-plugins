@@ -436,10 +436,10 @@
       "author": "123ewk",
       "repository": "123ewk/antumi-plugin-doubao",
       "tagPrefix": "doubao-checkin-click-v",
-      "tag": "doubao-checkin-click-v0.2.5",
-      "version": "0.2.5",
-      "asset": "antumi-plugin-doubao-checkin-click-0.2.5.zip",
-      "sha256": "163537f37f357efe64da3a53d8ba201a388c8316075183da5b5b1872d9893674",
+      "tag": "doubao-checkin-click-v0.2.6",
+      "version": "0.2.6",
+      "asset": "antumi-plugin-doubao-checkin-click-0.2.6.zip",
+      "sha256": "53736187b8da4184428a67fbd24e95454d7ebd9af68b7af7e1a24580defde84e",
       "code": true,
       "contributes": [
         "checkins",
@@ -476,11 +476,14 @@
       },
       "scanned": {
         "at": "2026-12-25",
-        "rules": 18
+        "rules": 19
       },
       "icon": {
         "path": "M7.5 7.5l4.2 10 1.5-4.3 4.3-1.5z M6 1.8l.7 2.4 M4.3 6.7l-2.4-.7 M11.7 3.4l-1.7 1.6 M5 10l-1.6 1.7"
-      }
+      },
+      "platforms": [
+        "windows"
+      ]
     },
     {
       "id": "ewk.doubao-checkin-protocol",
@@ -490,10 +493,10 @@
       "author": "123ewk",
       "repository": "123ewk/antumi-plugin-doubao",
       "tagPrefix": "doubao-checkin-protocol-v",
-      "tag": "doubao-checkin-protocol-v0.2.5",
-      "version": "0.2.5",
-      "asset": "antumi-plugin-doubao-checkin-protocol-0.2.5.zip",
-      "sha256": "df7067d7dbecab3f1820e0d9616878a17e8ef2124e911e5171c952b2e71fb4a0",
+      "tag": "doubao-checkin-protocol-v0.2.6",
+      "version": "0.2.6",
+      "asset": "antumi-plugin-doubao-checkin-protocol-0.2.6.zip",
+      "sha256": "ab35c32befd531e1f5a45e374d702bcf33301d3b0339b99ec161eef994f1708b",
       "code": true,
       "contributes": [
         "checkins",
@@ -530,11 +533,14 @@
       },
       "scanned": {
         "at": "2026-12-25",
-        "rules": 18
+        "rules": 19
       },
       "icon": {
         "path": "M6.5 5 3 10l3.5 5 M13.5 5 17 10l-3.5 5 M11.2 4 8.8 16"
-      }
+      },
+      "platforms": [
+        "windows"
+      ]
     },
     {
       "id": "forever999.thinking-translate",
@@ -595,10 +601,10 @@
       "descriptionEn": "Watch live conversation activity or browse imported team rosters in the office.",
       "author": "f-e-n-g-0531",
       "repository": "f-e-n-g-0531/antumi-plugin-pixel-office",
-      "tag": "v0.4.1",
-      "version": "0.4.1",
-      "asset": "antumi-plugin-pixel-office-0.4.1.zip",
-      "sha256": "6378e11cc9b2275d02b7f1695aaa35f830e335efc16c4eb46aef71cd9df2546c",
+      "tag": "v0.5.0",
+      "version": "0.5.0",
+      "asset": "antumi-plugin-pixel-office-0.5.0.zip",
+      "sha256": "528f98c927964364f382b7372e212c8c038a0b903564947a445597d16eb195dc",
       "code": true,
       "contributes": [
         "events",
@@ -620,8 +626,8 @@
         "processes": []
       },
       "scanned": {
-        "at": "2026-12-24",
-        "rules": 14
+        "at": "2026-12-25",
+        "rules": 19
       },
       "icon": {
         "path": "M4 6h12v8H4zM7 18h6M9 14v4M11 14v4"
