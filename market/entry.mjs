@@ -55,11 +55,11 @@ export function entryFrom({ repository, tag, asset, bytes, report, manifest, tod
   if (description.length > DESCRIPTION_MAX || (english?.length ?? 0) > DESCRIPTION_MAX) notes.push(`A description longer than ${DESCRIPTION_MAX} characters was shortened`)
   if (report.verdict === 'review') notes.push(`The scan has ${report.summary.review} finding(s) for a maintainer to review`)
 
-  const { icon, fileExtensions, ...fromPackage } = report.indexEntry
+  const { icon, fileExtensions, platforms, ...fromPackage } = report.indexEntry
   const entry = {
     id, name, description: shorten(description), descriptionEn: shorten(english ?? description),
     author: repository.split('/')[0], repository, ...tagged, tag, version, asset, sha256: sha256(bytes),
-    ...fromPackage, ...(fileExtensions ? { fileExtensions } : {}), scanned: { at: today, rules: RULE_SET }, ...(icon ? { icon } : {})
+    ...fromPackage, ...(fileExtensions ? { fileExtensions } : {}), ...(platforms ? { platforms } : {}), scanned: { at: today, rules: RULE_SET }, ...(icon ? { icon } : {})
   }
   const errors = validateIndex({ version: 1, plugins: [entry], flagged: [] })
   if (errors.length) refuse(`The entry is not valid: ${errors.map((e) => e.replace(/^plugins\[0\] \([^)]*\): /, '')).join('; ')}`)

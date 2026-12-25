@@ -41,6 +41,12 @@ test('rejects what is not the shape', () => {
   assert.match(problems(index([{ id: 'acme.demo' }])), /missing name/)
 })
 
+test('platforms, when present, is a sorted list of distinct known systems', () => {
+  assert.deepEqual(validateIndex(index([entry({ platforms: ['windows'] })])), [])
+  assert.deepEqual(validateIndex(index([entry({ platforms: ['linux', 'macos', 'windows'] })])), [])
+  for (const platforms of [[], ['win32'], ['windows', 'windows'], ['windows', 'macos'], 'windows', null]) assert.match(problems(index([entry({ platforms })])), /platforms must be distinct systems/, JSON.stringify(platforms))
+})
+
 test('ids are unique, sorted, and antumi. is reserved', () => {
   assert.match(problems(index([entry(), entry()])), /unique/)
   assert.match(problems(index([entry({ id: 'acme.b' }), entry({ id: 'acme.a' })])), /sorted by id/)

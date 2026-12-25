@@ -33,7 +33,8 @@ import { renderMarkdown } from './scan-report.mjs'
 //     hosts that would drop either or a memory store, as it has for check-ins.
 // 17: buttons above the input and beside send (menus.composerHeader, menus.composerActions).
 // 18: commands that rewrite the message being written (commands[].draft), which need composer:draft.
-export const RULE_SET = 18
+// 19: the systems a plugin is limited to (platforms), which must be known names and agree with the index.
+export const RULE_SET = 19
 
 export const RULES = {
   'package/path-escape': ['block', 'An entry path is absolute, uses "..", or contains a backslash or NUL'],
@@ -355,8 +356,8 @@ function lineAt(text, pos) {
 const sorted = (set) => [...set].sort()
 
 function compareWithIndex({ manifest, icon }, entry, add) {
-  const wanted = { id: entry.id, version: entry.version, icon: iconOf(entry.icon) ?? null, code: !!entry.code, contributes: [...(entry.contributes ?? [])].sort(), fileExtensions: entry.fileExtensions, access: indexAccess({ access: { antumi: entry.access?.antumi ?? [], network: entry.access?.network ?? [], files: entry.access?.files ?? [], processes: entry.access?.processes ?? [], networkFromSettings: entry.access?.networkFromSettings === true } }) }
-  const actual = { id: manifest.id, version: manifest.version, icon: icon ?? null, code: hasCode(manifest), contributes: contributionKinds(manifest), fileExtensions: fileExtensions(manifest), access: indexAccess(manifest) }
+  const wanted = { id: entry.id, version: entry.version, icon: iconOf(entry.icon) ?? null, code: !!entry.code, contributes: [...(entry.contributes ?? [])].sort(), fileExtensions: entry.fileExtensions, platforms: entry.platforms, access: indexAccess({ access: { antumi: entry.access?.antumi ?? [], network: entry.access?.network ?? [], files: entry.access?.files ?? [], processes: entry.access?.processes ?? [], networkFromSettings: entry.access?.networkFromSettings === true } }) }
+  const actual = { id: manifest.id, version: manifest.version, icon: icon ?? null, code: hasCode(manifest), contributes: contributionKinds(manifest), fileExtensions: fileExtensions(manifest), platforms: manifest.platforms, access: indexAccess(manifest) }
   for (const key of Object.keys(wanted)) {
     if (JSON.stringify(wanted[key]) !== JSON.stringify(actual[key])) add('index/mismatch', { file: 'manifest.json', excerpt: `${key}: manifest ${JSON.stringify(actual[key])}, index ${JSON.stringify(wanted[key])}`, detail: key })
   }
@@ -390,8 +391,8 @@ export function scanPackage(bytes, { previous, indexEntry } = {}) {
     summary: { block: blocking.length, review: review.length, knownReview: findings.filter((f) => f.severity === 'review' && f.known).length },
     package: { id: current.manifest.id, version: current.manifest.version, name: current.manifest.name ?? null, code: hasCode(current.manifest), contributes: contributionKinds(current.manifest), files: current.archive.entries.filter((e) => !e.directory).length, bytes: bytes.length, sha256: current.sha256 },
     // The part of an index entry that comes from the package itself.
-    // icon and fileExtensions: undefined where the manifest has none, so a release that drops one drops it from the entry.
-    indexEntry: { code: hasCode(current.manifest), contributes: contributionKinds(current.manifest), fileExtensions: fileExtensions(current.manifest), access: indexAccess(current.manifest), icon: current.icon },
+    // icon, fileExtensions and platforms: undefined where the manifest has none, so a release that drops one drops it from the entry.
+    indexEntry: { code: hasCode(current.manifest), contributes: contributionKinds(current.manifest), fileExtensions: fileExtensions(current.manifest), platforms: current.manifest.platforms, access: indexAccess(current.manifest), icon: current.icon },
     access: accessItems(current.manifest),
     detected: { hosts: sorted(current.facts.hosts), modules: sorted(current.facts.modules), env: sorted(current.facts.env), hostMethods: sorted(current.facts.hostMethods), events: sorted(current.facts.events) },
     previous: comparison ?? null,

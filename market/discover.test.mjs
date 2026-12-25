@@ -43,6 +43,18 @@ test('a clean newer version with the same access updates the entry', async () =>
   assert.deepEqual(validateIndex({ version: 1, plugins: [next], flagged: [] }), [])
 })
 
+test('a newer version brings its systems into the entry, or drops them', async () => {
+  const next = async (entry, manifest) => {
+    const v2 = versionOf('1.1.0', { manifest })
+    const { fetchImpl } = fakeGitHub({ releases: [release('v1.1.0', '1.1.0')], assets: { 'v1.0.0': v1, 'v1.1.0': v2 } })
+    const index = listed()
+    Object.assign(index.plugins[0], entry)
+    return (await discover({ index, fetchImpl, log: quiet })).auto[0].next
+  }
+  assert.deepEqual((await next({}, { platforms: ['windows'] })).platforms, ['windows'])
+  assert.equal('platforms' in JSON.parse(JSON.stringify(await next({ platforms: ['windows'] }, {}))), false)
+})
+
 test('widened access, a blocked scan or a mismatched manifest goes to a pull request', async () => {
   const cases = {
     widened: versionOf('1.1.0', { manifest: { access: { antumi: [{ scope: 'tasks:write' }], network: ['https://api.acme.dev'] } } }),
