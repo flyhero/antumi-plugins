@@ -221,6 +221,10 @@ function isTimeZone(zone) {
   try { return Boolean(new Intl.DateTimeFormat('en', { timeZone: zone })) } catch { return false }
 }
 
+// The systems a manifest can limit a plugin to, as the app names them.
+export const PLATFORMS = ['linux', 'macos', 'windows']
+export const isPlatformList = (value) => Array.isArray(value) && value.length > 0 && value.every((item) => PLATFORMS.includes(item)) && new Set(value).size === value.length
+
 // Returns { manifest } (normalised) or { errors }.
 export function readManifest(bytes) {
   let raw
@@ -235,6 +239,7 @@ export function readManifest(bytes) {
   if (typeof raw.id !== 'string' || raw.id.length > 120 || !/^[a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]*)+$/.test(raw.id)) fail('id must look like vendor.name')
   if (typeof raw.version !== 'string' || raw.version.length > 80 || !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?$/.test(raw.version)) fail('version must be semver')
   if (!isObject(raw.engines) || !isText(raw.engines.antumi, 100)) fail('engines.antumi is required')
+  if (raw.platforms !== undefined && !isPlatformList(raw.platforms)) fail(`platforms must be a list of distinct systems from ${PLATFORMS.join(', ')}`)
   if (raw.name !== undefined && !isText(raw.name, 200)) fail('name must be a non-empty string')
   if (raw.description !== undefined && !isText(raw.description, 2000)) fail('description must be a non-empty string')
   if (raw.icon !== undefined && !isIcon(raw.icon) && !isIconFile(raw.icon)) fail('icon must be { path, fill? } holding SVG path commands and numbers only, up to 2048 characters, or { file } naming an .svg or .png in the package')
@@ -399,7 +404,7 @@ export function readManifest(bytes) {
   }
   if ((contributes.pages ?? []).filter((page) => isObject(page) && page.placement === 'settings').length > 1) fail('only one page can have placement settings')
   if (errors.length) return { errors }
-  return { manifest: { id: raw.id, version: raw.version, name: raw.name, description: raw.description, icon: iconOf(raw.icon), entry, contributes, browserSites, env, access, hasAccess: raw.access !== undefined } }
+  return { manifest: { id: raw.id, version: raw.version, name: raw.name, description: raw.description, icon: iconOf(raw.icon), platforms: raw.platforms && [...raw.platforms].sort(), entry, contributes, browserSites, env, access, hasAccess: raw.access !== undefined } }
 }
 
 export const contributionKinds = (manifest) => Object.keys(manifest.contributes).sort()

@@ -74,6 +74,14 @@ test('lists the extensions of a viewers-only package, and no such field for othe
   assert.equal('fileExtensions' in build(pkg()).entry, false)
 })
 
+test('records the systems a manifest names, sorted, and no such field for others', () => {
+  const bytes = pkg('1.0.0', { platforms: ['windows', 'macos'] })
+  const { entry } = build(bytes)
+  assert.deepEqual(entry.platforms, ['macos', 'windows'])
+  assert.equal(scanPackage(bytes, { indexEntry: entry }).verdict, 'clean')
+  assert.equal('platforms' in build(pkg()).entry, false)
+})
+
 test('refuses what the market would not list', () => {
   refusal(() => build(pkg('1.0.0', { name: null })), /manifest\.json has no name: the market shows/)
   refusal(() => build(pkg('1.0.0', { description: '  ' })), /has no description:/)

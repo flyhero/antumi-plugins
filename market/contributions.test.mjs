@@ -286,6 +286,18 @@ test('viewers alone need no backend, count as code and list their extensions', (
   assert.deepEqual(rulesOf(scanPackage(viewerPackage({}, { access: null }))), ['access/backend-without-access'])
 })
 
+test('the systems a plugin is limited to are known names, and the index must agree', () => {
+  const read = (platforms) => readManifest(Buffer.from(JSON.stringify({ id: 'acme.demo', version: '1.0.0', engines: { antumi: '*' }, contributes: { skills: [{ path: 'skills/a' }] }, platforms })))
+  assert.deepEqual(read(['windows', 'linux']).manifest.platforms, ['linux', 'windows'])
+  assert.equal(read(undefined).manifest.platforms, undefined)
+  for (const platforms of [[], ['win32'], ['windows', 'windows'], 'windows', null]) assert.match((read(platforms).errors ?? []).join('\n'), /platforms must be a list/, JSON.stringify(platforms))
+
+  const mismatched = (manifest, platforms) => scanPackage(viewerPackage({}, manifest), { indexEntry: { id: 'acme.demo', version: '1.0.0', code: true, contributes: ['fileViewers'], fileExtensions: ['docx'], platforms } }).findings.map((f) => f.key)
+  assert.deepEqual(mismatched({ platforms: ['windows'] }, ['windows']), [])
+  assert.deepEqual(mismatched({ platforms: ['windows'] }, undefined), ['index/mismatch|manifest.json|platforms'])
+  assert.deepEqual(mismatched({}, ['windows']), ['index/mismatch|manifest.json|platforms'])
+})
+
 test('a viewer entry is held to the rules of a page entry', () => {
   assert.deepEqual(rulesOf(scanPackage(viewerPackage({ 'word/index.html': null }))), ['package/contributed-path-missing'])
   assert.deepEqual(rulesOf(scanPackage(viewerPackage({ 'word/index.html': '<script src="word.js"></script>' }))), ['package/markup-script'])

@@ -1,12 +1,12 @@
 import { readFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
-import { KINDS, SCOPES, iconDataProblem, isExtensionList, isHttpsOrigin, isIcon } from './manifest-contract.mjs'
+import { KINDS, SCOPES, PLATFORMS, iconDataProblem, isExtensionList, isHttpsOrigin, isIcon, isPlatformList } from './manifest-contract.mjs'
 
 export const OFFICIAL_REPOSITORY = 'flyhero/antumi-plugins'
 export const INDEX_URL = new URL('./plugins.json', import.meta.url)
 
-const ENTRY_KEYS = ['id', 'name', 'description', 'descriptionEn', 'author', 'repository', 'tagPrefix', 'tag', 'version', 'asset', 'sha256', 'code', 'contributes', 'fileExtensions', 'access', 'scanned', 'icon']
-const REQUIRED = ENTRY_KEYS.filter((key) => !['tagPrefix', 'fileExtensions', 'icon'].includes(key))
+const ENTRY_KEYS = ['id', 'name', 'description', 'descriptionEn', 'author', 'repository', 'tagPrefix', 'tag', 'version', 'asset', 'sha256', 'code', 'contributes', 'fileExtensions', 'platforms', 'access', 'scanned', 'icon']
+const REQUIRED = ENTRY_KEYS.filter((key) => !['tagPrefix', 'fileExtensions', 'platforms', 'icon'].includes(key))
 export const ID = /^[a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]*)+$/
 export const VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?$/
 export const REPOSITORY = /^([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))\/([A-Za-z0-9._-]{1,100})$/
@@ -61,6 +61,8 @@ function validateEntry(entry, at, errors) {
   const views = Array.isArray(entry.contributes) && entry.contributes.includes('fileViewers')
   if (views !== (entry.fileExtensions !== undefined)) fail('fileExtensions goes with contributes fileViewers')
   else if (views && (!isExtensionList(entry.fileExtensions) || entry.fileExtensions.some((item, i) => i && entry.fileExtensions[i - 1] >= item))) fail('fileExtensions must be distinct extensions without the dot, sorted')
+
+  if (entry.platforms !== undefined && (!isPlatformList(entry.platforms) || entry.platforms.some((item, i) => i && entry.platforms[i - 1] >= item))) fail(`platforms must be distinct systems from ${PLATFORMS.join(', ')}, sorted`)
 
   const access = entry.access
   if (!isObject(access)) fail('access must be an object')
