@@ -51,7 +51,7 @@ const MAX_ERROR_BYTES = 64 * 1024
 export const SEARCH_LIMIT = 200
 export const PAGE_SIZE = 100
 export const COMMENT_LIMIT = 20
-export const SUMMARY_FIELDS = 'summary,status,priority,issuetype,project,updated'
+export const SUMMARY_FIELDS = 'summary,status,priority,issuetype,project,updated,assignee,reporter'
 export const ISSUE_FIELDS = `${SUMMARY_FIELDS},description,attachment`
 // The status a move starts from, and in the same reply whose the issue is and what it is.
 const FACT_FIELDS = 'status,assignee,reporter,issuetype,project'
@@ -84,8 +84,11 @@ export function normalizeSite(input: string, allowHttp: boolean = false): string
 
 const Named = z.object({ name: z.string() })
 const Id = z.union([z.string(), z.number()]).transform(String)
+const Person = z.object({ accountId: z.string().nullish(), displayName: z.string().nullish() }).nullish().catch(undefined)
 const SummaryFields = z.object({
   summary: z.string().nullish(),
+  assignee: Person,
+  reporter: Person,
   status: Named.extend({ statusCategory: z.object({ key: z.string() }).nullish() }).nullish(),
   priority: Named.nullish(),
   // The type's id and the project are for writeback lanes only: an odd one must not cost the inbox.
@@ -134,7 +137,6 @@ const StatusRow = Named.extend({ id: z.union([z.string(), z.number()]).transform
 // accountId is Jira Cloud's; a Server install has none.
 const Viewer = z.object({ accountId: z.string().nullish().catch(undefined), displayName: z.string().nullish().catch(undefined) })
 // null is Jira saying there is no one; a field left out, or of a shape not known, says nothing.
-const Person = z.object({ accountId: z.string().nullish(), displayName: z.string().nullish() }).nullish().catch(undefined)
 const IssueFacts = z.object({
   key: z.string(),
   fields: z.object({
@@ -253,6 +255,8 @@ export function summarize(site: string, row: z.infer<typeof IssueRow>): SourceIs
     return null
   }
   const { fields } = row
+  const assignee = fields.assignee?.displayName?.trim().slice(0, 200)
+  const reporter = fields.reporter?.displayName?.trim().slice(0, 200)
   const typeId = whole(fields.issuetype?.id)
   const scope = named(fields.project?.key, fields.project?.name)
   return {
@@ -264,6 +268,8 @@ export function summarize(site: string, row: z.infer<typeof IssueRow>): SourceIs
     type: fields.issuetype?.name ?? '',
     priority: fields.priority?.name ?? null,
     updatedAt: time(fields.updated),
+    ...(fields.assignee === null ? { assigneeNames: [] } : assignee ? { assigneeNames: [assignee] } : {}),
+    ...(reporter ? { reporterName: reporter } : {}),
     ...(typeId ? { typeId } : {}),
     ...(scope ? { scope } : {})
   }

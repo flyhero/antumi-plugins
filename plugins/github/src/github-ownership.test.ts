@@ -31,6 +31,13 @@ function github(current: Record<string, unknown>, user: () => Response = () => j
 const facts = (current: Record<string, unknown>, user?: () => Response) => github(current, user).provider.transitions({}, credential, 'acme/widgets#7', signal)
 
 describe('GitHub ownership facts', () => {
+  it('lists actual assignees separately from the pull request author', async () => {
+    const { provider } = github(row({ pull_request: {}, assignees: [me, bob] }))
+    const people = { assigneeNames: ['qingfei', 'bob'], reporterName: 'ann' }
+    expect(await provider.list({ query: 'is:pr assignee:@me' }, credential, signal)).toMatchObject([people])
+    expect(await provider.fetch({}, credential, 'acme/widgets#7', signal)).toMatchObject(people)
+  })
+
   it('reports who the token is and everyone an issue is assigned to, by numeric id', async () => {
     const { provider, paths } = github(row({ assignees: [me, bob] }))
     expect(await provider.transitions({}, credential, 'acme/widgets#7', signal)).toMatchObject({

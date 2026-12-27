@@ -250,6 +250,8 @@ function summarize(repository: string, row: z.infer<typeof IssueRow>): SourceIss
     title: (row.title ?? '').slice(0, MAX_ISSUE_TITLE_LENGTH),
     url: row.html_url,
     ...statusOf(row),
+    ...(row.user?.login ? { reporterName: row.user.login.slice(0, 200) } : {}),
+    ...(row.assignees ? { assigneeNames: row.assignees.slice(0, 50).map(({ login }) => login.slice(0, 200)) } : {}),
     type: kindOf(row).name,
     typeId: kindOf(row).id,
     scope: { id: repository, name: repository },

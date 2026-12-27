@@ -80,6 +80,7 @@ describe('GitHubClient', () => {
     expect(found[1]).toEqual({
       key: 'acme/widgets#1',
       title: 'Work 1',
+      reporterName: 'ann',
       url: 'https://github.com/acme/widgets/issues/1',
       status: 'open',
       statusCategory: 'todo',

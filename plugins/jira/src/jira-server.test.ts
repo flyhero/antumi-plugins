@@ -156,11 +156,12 @@ describe('JiraServerClient', () => {
     const found = await new JiraServerClient(credentials, fetch).search('assignee = currentUser()', signal)
     expect(found).toHaveLength(130)
     expect(calls.map((call) => call.url.searchParams.get('startAt'))).toEqual(['0', '50', '100'])
-    expect(calls[0]?.url.searchParams.get('fields')).toBe('summary,status,priority,issuetype,project,updated')
+    expect(calls[0]?.url.searchParams.get('fields')).toBe('summary,status,priority,issuetype,project,updated,assignee,reporter')
     expect(calls[0]?.url.searchParams.get('jql')).toBe('assignee = currentUser()')
     expect(found[0]).toEqual({
       key: 'SHOP-1',
       title: '订单页 SHOP-1 金额显示错误',
+      assigneeNames: ['张三'], reporterName: '李四',
       url: `${site}/browse/SHOP-1`,
       status: '编码中',
       statusCategory: 'doing',
@@ -204,7 +205,7 @@ describe('JiraServerClient', () => {
       return undefined
     })
     const detail = await new JiraServerClient(credentials, fetch).issue('SHOP-7', signal)
-    expect(calls[0]?.url.searchParams.get('fields')).toBe('summary,status,priority,issuetype,project,updated,description,attachment')
+    expect(calls[0]?.url.searchParams.get('fields')).toBe('summary,status,priority,issuetype,project,updated,assignee,reporter,description,attachment')
     const commentCall = calls.find((call) => call.url.pathname.endsWith('/comment'))
     expect(commentCall?.url.searchParams.get('orderBy')).toBe('-created')
     expect(commentCall?.url.searchParams.get('maxResults')).toBe('20')
