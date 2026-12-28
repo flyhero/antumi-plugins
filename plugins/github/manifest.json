@@ -1,6 +1,6 @@
 {
   "id": "antumi.github",
-  "version": "1.5.1",
+  "version": "1.6.0",
   "name": "GitHub",
   "description": "同步 GitHub Issues，按搜索条件导入任务。",
   "translations": {
