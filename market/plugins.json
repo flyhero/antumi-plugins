@@ -549,10 +549,10 @@
       "descriptionEn": "Review GitHub pull requests in a session- and task-following side panel: structured AI findings via agent tools, on-demand diff verification, commit-anchored inline draft checks, and direct review submission.",
       "author": "QH4Ze",
       "repository": "QH4Ze/antumi-plugin-code-review",
-      "tag": "v0.1.0",
-      "version": "0.1.0",
-      "asset": "antumi-plugin-code-review-0.1.0.zip",
-      "sha256": "ff869948b25f175e03f44e67f5ad5a74b7a62f9bfe84fb06f6a7bd6627cdd51f",
+      "tag": "v0.1.1",
+      "version": "0.1.1",
+      "asset": "antumi-plugin-code-review-0.1.1.zip",
+      "sha256": "234041af5321d3dd128224a62412f83b084080af1c172d3383e9188f125670f5",
       "code": true,
       "contributes": [
         "events",
@@ -587,7 +587,7 @@
       },
       "scanned": {
         "at": "2026-12-28",
-        "rules": 19
+        "rules": 20
       },
       "icon": {
         "path": "M6 4v12M6 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM6 18a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM14 14V9a3 3 0 0 0-3-3H9m5 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"
