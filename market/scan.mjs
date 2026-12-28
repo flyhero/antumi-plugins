@@ -34,7 +34,8 @@ import { renderMarkdown } from './scan-report.mjs'
 // 17: buttons above the input and beside send (menus.composerHeader, menus.composerActions).
 // 18: commands that rewrite the message being written (commands[].draft), which need composer:draft.
 // 19: the systems a plugin is limited to (platforms), which must be known names and agree with the index.
-export const RULE_SET = 19
+// 20: reading pull requests through Antumi (pullRequests.*), which needs pullRequests:read.
+export const RULE_SET = 20
 
 export const RULES = {
   'package/path-escape': ['block', 'An entry path is absolute, uses "..", or contains a backslash or NUL'],

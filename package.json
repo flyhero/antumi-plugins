@@ -16,7 +16,7 @@
     "check": "npm run typecheck && npm run build && npm test"
   },
   "devDependencies": {
-    "@antumi/plugin-sdk": "^0.14.0",
+    "@antumi/plugin-sdk": "^0.24.0",
     "@types/node": "26.6.2",
     "esbuild": "0.28.2",
     "fflate": "0.8.2",

@@ -1,6 +1,6 @@
 {
   "id": "antumi.jira",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "name": "Jira",
   "description": "通过 JQL 同步 Jira 工作项，导入详情和图片附件。",
   "translations": {

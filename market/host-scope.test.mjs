@@ -23,14 +23,14 @@ test('the tables match the main repository protocol', { skip: repository ? false
   assert.ok(existsSync(path.join(repository, 'packages/protocol/src/plugin-host.ts')), 'ANTUMI_REPO is not the main repository')
   const methods = new Map()
   for (const file of ['plugin-host.ts', 'plugin-host-records.ts', 'plugin-views.ts']) {
-    for (const match of source(file).matchAll(/^ {2}'([a-zA-Z.]+)': \{.*?scope: (null|'[a-z:]+')/gms)) methods.set(match[1], match[2] === 'null' ? null : match[2].slice(1, -1))
+    for (const match of source(file).matchAll(/^ {2}'([a-zA-Z.]+)': \{.*?scope: (null|'[a-zA-Z:]+')/gms)) methods.set(match[1], match[2] === 'null' ? null : match[2].slice(1, -1))
   }
   for (const [method, scope] of methods) assert.equal(HOST_METHODS[method], scope, `host method ${method} (scope ${scope}) is missing or different in market/host-methods.mjs: refresh it from the protocol`)
   for (const method of Object.keys(HOST_METHODS)) assert.ok(methods.has(method), `market/host-methods.mjs lists ${method}, which the protocol no longer has`)
   const scopes = /PLUGIN_ACCESS_SCOPES = \[([^\]]+)\]/.exec(source('plugin-access.ts'))
   assert.ok(scopes, 'plugin-access.ts no longer lists PLUGIN_ACCESS_SCOPES: update this test')
-  assert.deepEqual([...SCOPES].sort(), [...scopes[1].matchAll(/'([a-z:]+)'/g)].map((match) => match[1]).sort(), 'SCOPES in market/manifest-contract.mjs is not the protocol\'s list')
-  const events = new Map([...source('plugin-events.ts').matchAll(/^ {2}'([a-zA-Z.]+)': (null|'[a-z:]+')/gm)].map((match) => [match[1], match[2] === 'null' ? null : match[2].slice(1, -1)]))
+  assert.deepEqual([...SCOPES].sort(), [...scopes[1].matchAll(/'([a-zA-Z:]+)'/g)].map((match) => match[1]).sort(), 'SCOPES in market/manifest-contract.mjs is not the protocol\'s list')
+  const events = new Map([...source('plugin-events.ts').matchAll(/^ {2}'([a-zA-Z.]+)': (null|'[a-zA-Z:]+')/gm)].map((match) => [match[1], match[2] === 'null' ? null : match[2].slice(1, -1)]))
   for (const [event, scope] of events) assert.equal(EVENT_SCOPES[event], scope, `event ${event} (scope ${scope}) is missing or different in market/host-methods.mjs: refresh it from the protocol`)
   for (const event of Object.keys(EVENT_SCOPES)) assert.ok(events.has(event), `market/host-methods.mjs lists ${event}, which the protocol no longer has`)
 })
@@ -43,6 +43,16 @@ test('a host call needs its scope in access.antumi', () => {
   assert.match(missing.findings[0].excerpt, /tasks\.get needs tasks:read/)
   assert.equal(missing.verdict, 'blocked')
   assert.deepEqual(missing.detected.hostMethods, ['tasks.get'])
+})
+
+test('reading a pull request needs pullRequests:read, and gaining it widens the access', () => {
+  const read = (scope, version = '1.0.0') => packageOf({ 'main.mjs': 'export const run = (c) => c.host.call("pullRequests.get", { url: "u" })\n' }, { version, contributes: { commands: [{ id: 'run', title: 'Run' }] }, ...grants(scope) })
+  assert.deepEqual(rulesOf(scanPackage(read('pullRequests:read'))), [])
+  const missing = scanPackage(read('workspace:read'))
+  assert.deepEqual(rulesOf(missing), ['host/scope-missing'])
+  assert.match(missing.findings[0].excerpt, /pullRequests\.get needs pullRequests:read/)
+  const before = packageOf({ 'main.mjs': 'export const run = () => {}\n' }, { version: '1.0.0', contributes: { commands: [{ id: 'run', title: 'Run' }] }, ...grants() })
+  assert.deepEqual(scanPackage(read('pullRequests:read', '1.1.0'), { previous: before }).previous.accessAdded.antumi, ['pullRequests:read'])
 })
 
 test('a method that needs no scope still needs an access list, and the storage shortcut counts', () => {

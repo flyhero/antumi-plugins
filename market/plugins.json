@@ -43,10 +43,10 @@
       "author": "flyhero",
       "repository": "flyhero/antumi-plugins",
       "tagPrefix": "github-v",
-      "tag": "github-v1.5.1",
-      "version": "1.5.1",
-      "asset": "antumi-plugin-github-1.5.1.zip",
-      "sha256": "dcc88353910ccc5c7b444125b1f7c99943db274f085474e5edfdf90811e723ce",
+      "tag": "github-v1.6.0",
+      "version": "1.6.0",
+      "asset": "antumi-plugin-github-1.6.0.zip",
+      "sha256": "1f93d57e0649fffb65e45eeb08d6a786e4671f84402232ba3480bc252f480be3",
       "code": true,
       "contributes": [
         "sources"
@@ -66,8 +66,8 @@
         "processes": []
       },
       "scanned": {
-        "at": "2026-12-21",
-        "rules": 8
+        "at": "2026-12-28",
+        "rules": 19
       },
       "icon": {
         "data": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iOTgiIGhlaWdodD0iOTYiIHZpZXdCb3g9IjAgMCA5OCA5NiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGcgY2xpcC1wYXRoPSJ1cmwoI2NsaXAwXzczMF8yNzEyNikiPgo8cGF0aCBkPSJNNDEuNDM5NSA2OS4zODQ4QzI4LjgwNjYgNjcuODUzNSAxOS45MDYyIDU4Ljc2MTcgMTkuOTA2MiA0Ni45OTAyQzE5LjkwNjIgNDIuMjA1MSAyMS42Mjg5IDM3LjAzNzEgMjQuNSAzMy41OTE4QzIzLjI1NTkgMzAuNDMzNiAyMy40NDczIDIzLjczNDQgMjQuODgyOCAyMC45NTlDMjguNzEwOSAyMC40ODA1IDMzLjg3ODkgMjIuNDkwMiAzNi45NDE0IDI1LjI2NTZDNDAuNTc4MSAyNC4xMTcyIDQ0LjQwNjIgMjMuNTQzIDQ5LjA5NTcgMjMuNTQzQzUzLjc4NTIgMjMuNTQzIDU3LjYxMzMgMjQuMTE3MiA2MS4wNTg2IDI1LjE2OTlDNjQuMDI1NCAyMi40OTAyIDY5LjI4OTEgMjAuNDgwNSA3My4xMTcyIDIwLjk1OUM3NC40NTcgMjMuNTQzIDc0LjY0ODQgMzAuMjQyMiA3My40MDQzIDMzLjQ5NjFDNzYuNDY2OCAzNy4xMzI4IDc4LjA5MzcgNDIuMDEzNyA3OC4wOTM3IDQ2Ljk5MDJDNzguMDkzNyA1OC43NjE3IDY5LjE5MzQgNjcuNjYyMSA1Ni4zNjkxIDY5LjI4OTFDNTkuNjIzIDcxLjM5NDUgNjEuODI0MiA3NS45ODgzIDYxLjgyNDIgODEuMjUyTDYxLjgyNDIgOTEuMjA1MUM2MS44MjQyIDk0LjA3NjIgNjQuMjE2OCA5NS43MDMxIDY3LjA4NzkgOTQuNTU0N0M4NC40MTAyIDg3Ljk1MTIgOTggNzAuNjI4OSA5OCA0OS4xOTE0Qzk4IDIyLjEwNzQgNzUuOTg4MyA2LjY5NTM5ZS0wNyA0OC45MDQzIDQuMzA5ZS0wN0MyMS44MjAzIDEuOTIyNjFlLTA3IC0xLjk0NzllLTA3IDIyLjEwNzQgLTQuMzM0M2UtMDcgNDkuMTkxNEMtNi4yMDYzMWUtMDcgNzAuNDM3NSAxMy40OTQxIDg4LjA0NjkgMzEuNjc3NyA5NC42NTA0QzM0LjI2MTcgOTUuNjA3NCAzNi43NSA5My44ODQ4IDM2Ljc1IDkxLjMwMDhMMzYuNzUgODMuNjQ0NUMzNS40MTAyIDg0LjIxODggMzMuNjg3NSA4NC42MDE2IDMyLjE1NjIgODQuNjAxNkMyNS44Mzk4IDg0LjYwMTYgMjIuMTA3NCA4MS4xNTYzIDE5LjQyNzcgNzQuNzQ0MUMxOC4zNzUgNzIuMTYwMiAxNy4yMjY2IDcwLjYyODkgMTUuMDI1NCA3MC4zNDE4QzEzLjg3NyA3MC4yNDYxIDEzLjQ5NDEgNjkuNzY3NiAxMy40OTQxIDY5LjE5MzRDMTMuNDk0MSA2OC4wNDQ5IDE1LjQwODIgNjcuMTgzNiAxNy4zMjIzIDY3LjE4MzZDMjAuMDk3NyA2Ny4xODM2IDIyLjQ5MDIgNjguOTA2MyAyNC45Nzg1IDcyLjQ0NzNDMjYuODkyNiA3NS4yMjI3IDI4LjkwMjMgNzYuNDY2OCAzMS4yOTQ5IDc2LjQ2NjhDMzMuNjg3NSA3Ni40NjY4IDM1LjIxODcgNzUuNjA1NSAzNy40MTk5IDczLjQwNDNDMzkuMDQ2OSA3MS43NzczIDQwLjI5MSA3MC4zNDE4IDQxLjQzOTUgNjkuMzg0OFoiIGZpbGw9ImJsYWNrIi8+CjwvZz4KPGRlZnM+CjxjbGlwUGF0aCBpZD0iY2xpcDBfNzMwXzI3MTI2Ij4KPHJlY3Qgd2lkdGg9Ijk4IiBoZWlnaHQ9Ijk2IiBmaWxsPSJ3aGl0ZSIvPgo8L2NsaXBQYXRoPgo8L2RlZnM+Cjwvc3ZnPgo="
@@ -162,10 +162,10 @@
       "author": "flyhero",
       "repository": "flyhero/antumi-plugins",
       "tagPrefix": "jira-v",
-      "tag": "jira-v1.8.0",
-      "version": "1.8.0",
-      "asset": "antumi-plugin-jira-1.8.0.zip",
-      "sha256": "749efd16e5baeaae281336521f8e4f736425b0b63056b65e50a0e3730316005c",
+      "tag": "jira-v1.9.0",
+      "version": "1.9.0",
+      "asset": "antumi-plugin-jira-1.9.0.zip",
+      "sha256": "949fe381d590625141d7f56ab89277b5c9ae23bf7a2dd223272163c71bca11e7",
       "code": true,
       "contributes": [
         "sources"
@@ -180,8 +180,8 @@
         "networkFromSettings": true
       },
       "scanned": {
-        "at": "2026-12-21",
-        "rules": 8
+        "at": "2026-12-28",
+        "rules": 19
       },
       "icon": {
         "data": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0Ij4KICAgIDxwYXRoIGZpbGw9IiMxODY4ZGIiIGQ9Ik0wIDZhNiA2IDAgMCAxIDYtNmgxMmE2IDYgMCAwIDEgNiA2djEyYTYgNiAwIDAgMS02IDZINmE2IDYgMCAwIDEtNi02eiIvPgogICAgPHBhdGggZmlsbD0id2hpdGUiIGQ9Ik05LjA1MSAxNS40MzRINy43MzRjLTEuOTg4IDAtMy40MTMtMS4yMTgtMy40MTMtM2g3LjA4NWMuMzY3IDAgLjYwNS4yNi42MDUuNjN2Ny4xM2MtMS43NzIgMC0yLjk2LTEuNDM1LTIuOTYtMy40MzR6bTMuNS0zLjU0M2gtMS4zMThjLTEuOTg3IDAtMy40MTMtMS4xOTYtMy40MTMtMi45NzhoNy4wODVjLjM2NyAwIC42MjcuMjM5LjYyNy42MDh2Ny4xM2MtMS43NzIgMC0yLjk4MS0xLjQzNS0yLjk4MS0zLjQzNHptMy41Mi0zLjUyMmgtMS4zMTdjLTEuOTg3IDAtMy40MTMtMS4yMTctMy40MTMtM2g3LjA4NWMuMzY3IDAgLjYwNS4yNjIuNjA1LjYxdjcuMTI5Yy0xLjc3MSAwLTIuOTYtMS40MzUtMi45Ni0zLjQzNHoiLz4KPC9zdmc+Cg=="
