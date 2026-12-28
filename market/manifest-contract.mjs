@@ -6,7 +6,7 @@ import { EVENT_SCOPES } from './host-methods.mjs'
 import { isSafePath } from './plugin-archive.mjs'
 import { promptPatternProblem } from './prompt-pattern.mjs'
 
-export const SCOPES = ['tasks:read', 'tasks:write', 'tasks:edit', 'conversations:read', 'conversations:content', 'conversations:send', 'conversations:manage', 'tools:refuse', 'workspace:read', 'sources:read', 'agents:read', 'usage:read', 'routines:run', 'model:quick', 'notify', 'composer:draft']
+export const SCOPES = ['tasks:read', 'tasks:write', 'tasks:edit', 'conversations:read', 'conversations:content', 'conversations:send', 'conversations:manage', 'tools:refuse', 'workspace:read', 'sources:read', 'agents:read', 'usage:read', 'routines:run', 'model:quick', 'notify', 'composer:draft', 'pullRequests:read']
 export const KINDS = ['sources', 'pages', 'skills', 'chatCommands', 'mcpServers', 'pets', 'settings', 'events', 'schedules', 'commands', 'menus', 'views', 'mentions', 'promptContext', 'memory', 'beforeTool', 'tools', 'quotas', 'checkins', 'fileViewers', 'markdownThemes', 'palettes']
 // Declarations whose code runs in the plugin's backend when they fire (rule set 2).
 // promptContext, memory and beforeTool have scope rules of their own.
