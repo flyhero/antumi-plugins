@@ -543,6 +543,57 @@
       ]
     },
     {
+      "id": "forever999.code-review",
+      "name": "代码审查",
+      "description": "在跟随会话与任务的右侧面板中审查 GitHub PR：通过智能体工具上报结构化发现、按需展开差异核对、管理带提交锚点与行号校验的行内草稿，并提交评审与行内回复。",
+      "descriptionEn": "Review GitHub pull requests in a session- and task-following side panel: structured AI findings via agent tools, on-demand diff verification, commit-anchored inline draft checks, and direct review submission.",
+      "author": "QH4Ze",
+      "repository": "QH4Ze/antumi-plugin-code-review",
+      "tag": "v0.1.1",
+      "version": "0.1.1",
+      "asset": "antumi-plugin-code-review-0.1.1.zip",
+      "sha256": "234041af5321d3dd128224a62412f83b084080af1c172d3383e9188f125670f5",
+      "code": true,
+      "contributes": [
+        "events",
+        "settings",
+        "tools",
+        "views"
+      ],
+      "access": {
+        "antumi": [
+          {
+            "scope": "conversations:read",
+            "why": "读取当前会话关联的 PR 与只读状态，并在回合结束后刷新审查面板"
+          },
+          {
+            "scope": "conversations:send",
+            "why": "经你点击后向当前会话发送只读审查提示，或新建只读审查会话"
+          },
+          {
+            "scope": "tasks:read",
+            "why": "在任务面板中定位关联任务及其来源 PR"
+          },
+          {
+            "scope": "workspace:read",
+            "why": "读取当前任务已关联的 PR 链接"
+          }
+        ],
+        "network": [
+          "https://api.github.com"
+        ],
+        "files": [],
+        "processes": []
+      },
+      "scanned": {
+        "at": "2026-12-28",
+        "rules": 20
+      },
+      "icon": {
+        "path": "M6 4v12M6 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM6 18a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM14 14V9a3 3 0 0 0-3-3H9m5 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"
+      }
+    },
+    {
       "id": "forever999.thinking-translate",
       "name": "对话与思考转译润色",
       "description": "在跟随会话的面板中将英文回复、工具步骤摘要、会话标题与粘贴的思考链转译为中文或其他目标语言，默认关闭，支持免费机翻（Google Translate / MyMemory）、Antumi 小模型与自定义 OpenAI 兼容渠道。",
