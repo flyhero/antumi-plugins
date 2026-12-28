@@ -549,10 +549,10 @@
       "descriptionEn": "Review GitHub pull requests in a session- and task-following side panel: structured AI findings via agent tools, on-demand diff verification, commit-anchored inline draft checks, and direct review submission.",
       "author": "QH4Ze",
       "repository": "QH4Ze/antumi-plugin-code-review",
-      "tag": "v0.1.1",
-      "version": "0.1.1",
-      "asset": "antumi-plugin-code-review-0.1.1.zip",
-      "sha256": "234041af5321d3dd128224a62412f83b084080af1c172d3383e9188f125670f5",
+      "tag": "v0.1.2",
+      "version": "0.1.2",
+      "asset": "antumi-plugin-code-review-0.1.2.zip",
+      "sha256": "64db080bd80ce442e5fce47cd23b6688edde24e7bdd4e1e4bc57d52c2d4819c2",
       "code": true,
       "contributes": [
         "events",
@@ -562,6 +562,10 @@
       ],
       "access": {
         "antumi": [
+          {
+            "scope": "conversations:content",
+            "why": "从当前对话上下文中自动检测提到的 GitHub PR 链接"
+          },
           {
             "scope": "conversations:read",
             "why": "读取当前会话关联的 PR 与只读状态，并在回合结束后刷新审查面板"
