@@ -1,0 +1,2 @@
+# Tests read these files as they are in the repository, and packages ship some of them.
+* text=auto eol=lf

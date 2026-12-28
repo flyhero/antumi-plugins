@@ -5,6 +5,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { transformSync } from 'esbuild'
 import { zipSync, strToU8 } from 'fflate'
@@ -405,7 +406,7 @@ test('findings carry short excerpts, never whole files', () => {
 
 test('the command line reports the verdict through its exit code and files', async () => {
   const dir = await mkdtemp(path.join(tmpdir(), 'market-scan-'))
-  const cli = new URL('./scan.mjs', import.meta.url).pathname
+  const cli = fileURLToPath(new URL('./scan.mjs', import.meta.url))
   const call = (...args) => run(process.execPath, [cli, ...args]).then((r) => ({ code: 0, ...r }), (e) => ({ code: e.code, stdout: e.stdout, stderr: e.stderr }))
   await writeFile(path.join(dir, 'clean.zip'), packageOf())
   await writeFile(path.join(dir, 'bad.zip'), packageOf({ 'main.mjs': 'eval(x)' }))
@@ -429,7 +430,7 @@ test('the command line reports the verdict through its exit code and files', asy
   assert.equal((await call(path.join(dir, 'clean.zip'), '--index-entry', entry)).code, 1)
 })
 
-const plugins = new URL('../plugins/', import.meta.url).pathname
+const plugins = fileURLToPath(new URL('../plugins/', import.meta.url))
 const built = existsSync(plugins) ? readdirSync(plugins).flatMap((slug) => (existsSync(`${plugins}${slug}/dist`) ? readdirSync(`${plugins}${slug}/dist`).filter((n) => n.endsWith('.zip')).map((n) => `${plugins}${slug}/dist/${n}`) : [])) : []
 
 // Only a person can judge the script tag every frame's HTML has.

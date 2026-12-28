@@ -98,7 +98,7 @@ test('publishing opens a pull request, refreshes an open one and leaves a closed
     `git switch -C ${head}`, 'git add market/plugins.json',
     `git commit -m chore(market): list acme.demo 1.0.0 -m Submitted in #12. Scanned clean with rule set ${RULE_SET}.`,
     `git push --force origin ${head}`,
-    `gh pr create --base main --head ${head} --title List acme.demo 1.0.0 --body-file ${tmp}/market-submit-pr.md`
+    `gh pr create --base main --head ${head} --title List acme.demo 1.0.0 --body-file ${path.join(tmp, 'market-submit-pr.md')}`
   ])
   assert.deepEqual(JSON.parse(await readFile(file, 'utf8')).plugins.map((e) => e.id), ['acme.demo'])
   const body = await readFile(path.join(tmp, 'market-submit-pr.md'), 'utf8')
