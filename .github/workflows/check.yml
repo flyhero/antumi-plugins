@@ -22,3 +22,14 @@ jobs:
           name: plugins
           path: plugins/*/dist/*.zip
           if-no-files-found: error
+  # Paths and line endings differ here, and contributors run the check on Windows too.
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
