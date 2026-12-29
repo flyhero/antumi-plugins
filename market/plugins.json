@@ -656,10 +656,10 @@
       "descriptionEn": "Watch live conversation activity or browse imported team rosters in the office.",
       "author": "f-e-n-g-0531",
       "repository": "f-e-n-g-0531/antumi-plugin-pixel-office",
-      "tag": "v0.5.0",
-      "version": "0.5.0",
-      "asset": "antumi-plugin-pixel-office-0.5.0.zip",
-      "sha256": "528f98c927964364f382b7372e212c8c038a0b903564947a445597d16eb195dc",
+      "tag": "v0.5.2",
+      "version": "0.5.2",
+      "asset": "antumi-plugin-pixel-office-0.5.2.zip",
+      "sha256": "09d2459364a8199514ff37a8f7605ffbc8afee1b637c98f5b21c5636975d2d13",
       "code": true,
       "contributes": [
         "events",
@@ -681,8 +681,8 @@
         "processes": []
       },
       "scanned": {
-        "at": "2026-12-25",
-        "rules": 19
+        "at": "2026-12-29",
+        "rules": 20
       },
       "icon": {
         "path": "M4 6h12v8H4zM7 18h6M9 14v4M11 14v4"
