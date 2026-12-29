@@ -687,6 +687,53 @@
       "icon": {
         "path": "M4 6h12v8H4zM7 18h6M9 14v4M11 14v4"
       }
+    },
+    {
+      "id": "sxgou.knowledge-archive",
+      "name": "知识库自动归档",
+      "description": "把完成的对话轮次整理成笔记，追加到知识库的「自动归档」里。整理用的模型是 Antumi 的小任务模型，不跟随会话里选的模型。",
+      "descriptionEn": "Turns each finished turn into a note appended to your knowledge base. Notes are written with Antumi's small-task model, not the model your conversation uses.",
+      "author": "sxgou",
+      "repository": "sxgou/antumi-plugin-knowledge-archive",
+      "tag": "v0.1.0",
+      "version": "0.1.0",
+      "asset": "antumi-plugin-knowledge-archive-0.1.0.zip",
+      "sha256": "59771c942c4e215ecb7dcbb401242966d4d1be544be4331d8af89dc8ea21c552",
+      "code": true,
+      "contributes": [
+        "commands",
+        "events",
+        "schedules",
+        "settings"
+      ],
+      "access": {
+        "antumi": [
+          {
+            "scope": "conversations:content",
+            "why": "读取这一轮的消息和工具调用，据此整理笔记"
+          },
+          {
+            "scope": "conversations:read",
+            "why": "读取会话的标题和项目路径，写进归档笔记的开头"
+          },
+          {
+            "scope": "model:quick",
+            "why": "用 Antumi 的小任务模型把对话整理成笔记，不用会话里选的那个模型"
+          }
+        ],
+        "network": [],
+        "files": [
+          {
+            "path": "~",
+            "mode": "write"
+          }
+        ],
+        "processes": []
+      },
+      "scanned": {
+        "at": "2026-12-29",
+        "rules": 20
+      }
     }
   ],
   "flagged": []
