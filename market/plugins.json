@@ -738,10 +738,10 @@
       "descriptionEn": "After a turn finishes normally, summarizes the task, problems and solution, and appends them under 自动归档 in your knowledge base. Set your knowledge base folder in the plugin settings first; notes are written with Antumi's small-task model, not your conversation's model.",
       "author": "sxgou",
       "repository": "sxgou/antumi-plugin-knowledge-archive",
-      "tag": "v0.1.5",
-      "version": "0.1.5",
-      "asset": "antumi-plugin-knowledge-archive-0.1.5.zip",
-      "sha256": "76ca2d90d1879cee91ca0d8f5fd335d1d4169196d1e7f90da83a0606a08c98ec",
+      "tag": "v0.1.6",
+      "version": "0.1.6",
+      "asset": "antumi-plugin-knowledge-archive-0.1.6.zip",
+      "sha256": "4f7d3830e3838e3b96fe978ca0bc7ecc7907a89769e6dbb718fc84000a5b812d",
       "code": true,
       "contributes": [
         "commands",
@@ -774,7 +774,7 @@
         "processes": []
       },
       "scanned": {
-        "at": "2026-12-29",
+        "at": "2026-12-30",
         "rules": 20
       }
     }
