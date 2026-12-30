@@ -255,6 +255,16 @@ test('a memory store or a setting tied to another needs the floor that keeps out
   assert.ok(readRange('*', { ...go, settings: [server] }).manifest)
 })
 
+test('a folder setting is a text without a default, and needs the floor that keeps out hosts which drop it', () => {
+  const read = (antumi, setting) => readManifest(Buffer.from(JSON.stringify({ id: 'acme.demo', version: '1.0.0', engines: { antumi }, entry: { runtime: 'node', main: 'main.mjs' }, contributes: { commands: [{ id: 'go', title: 'Go' }], settings: [setting] } })))
+  const library = { key: 'library', type: 'text', label: 'Library', required: true, folder: true }
+  assert.ok(read('>=0.26.0 <1.0.0', library).manifest)
+  assert.match(read('>=0.24.0 <1.0.0', library).errors.join(' '), />=0\.26\.0 or later in every range for .*folder/)
+  assert.match(read('>=0.26.0', { ...library, folder: 'yes' }).errors.join(' '), /folder must be true or false/)
+  assert.match(read('>=0.26.0', { ...library, default: '/tmp' }).errors.join(' '), /folder needs type text/)
+  assert.match(read('>=0.26.0', { ...library, type: 'url' }).errors.join(' '), /folder needs type text/)
+})
+
 const word = (extra = {}) => ({ id: 'word', title: 'Word', translations: { en: { title: 'Word' } }, extensions: ['docx'], entry: 'word/index.html', ...extra })
 const viewers = { 'word/index.html': '<p>hi</p>', 'word/word.js': 'export const url = "http://schemas.acme.dev/x"\nawait fetch("https://api.acme.dev/up")\n' }
 const viewerPackage = (files = {}, manifest = {}) => packageOf({ ...viewers, ...files }, { contributes: { fileViewers: [word()] }, entry: null, ...grants(), ...manifest })

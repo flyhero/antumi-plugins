@@ -129,10 +129,12 @@ export const isHttpsOrigin = (value) => {
   }
 }
 
-// Why a plugin setting's bindsCredential or requiredUnless is refused, or null (PluginSettingField and
+// Why a plugin setting's folder, bindsCredential or requiredUnless is refused, or null (PluginSettingField and
 // unlessProblem in the protocol).
 function settingRelationProblem(item, settings) {
-  const { bindsCredential, requiredUnless } = item
+  const { folder, bindsCredential, requiredUnless } = item
+  if (folder !== undefined && typeof folder !== 'boolean') return 'folder must be true or false'
+  if (folder && (item.type !== 'text' || item.default !== undefined)) return 'folder needs type text and no default'
   if (bindsCredential !== undefined && typeof bindsCredential !== 'boolean') return 'bindsCredential must be true or false'
   if (bindsCredential && item.type === 'secret') return 'bindsCredential goes on the setting the secrets are for, not on a secret'
   if (requiredUnless === undefined) return null
@@ -201,6 +203,8 @@ function toolProblem(item) {
 // each: PLUGIN_ENGINE_FLOORS in the protocol, in its order.
 const hasSetting = (key) => ({ settings }) => Array.isArray(settings) && settings.some((setting) => isObject(setting) && setting[key] !== undefined)
 const ENGINE_FLOORS = [
+  { since: '0.26.0', name: 'a setting that has folder', declared: hasSetting('folder') },
+  { since: '0.23.5-beta.1', name: 'a panel that has when', declared: ({ views }) => Array.isArray(views) && views.some((view) => isObject(view) && isObject(view.when)) },
   { since: '0.23.4-beta.4', name: 'a memory store', declared: ({ memory }) => isObject(memory) },
   { since: '0.23.4-beta.4', name: 'a setting that has bindsCredential', declared: hasSetting('bindsCredential') },
   { since: '0.23.4-beta.4', name: 'a setting that has requiredUnless', declared: hasSetting('requiredUnless') },

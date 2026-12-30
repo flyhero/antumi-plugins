@@ -36,7 +36,9 @@ import { renderMarkdown } from './scan-report.mjs'
 // 19: the systems a plugin is limited to (platforms), which must be known names and agree with the index.
 // 20: reading pull requests through Antumi (pullRequests.*), which needs pullRequests:read.
 // 21: the environment variables a plugin reads (env), which must agree with the index.
-export const RULE_SET = 21
+// 22: choosing a model (agents.models, conversations.setModel) and a setting that is a folder, which
+//     engines.antumi must keep older hosts out of, as it now does for a panel's when.
+export const RULE_SET = 22
 
 export const RULES = {
   'package/path-escape': ['block', 'An entry path is absolute, uses "..", or contains a backslash or NUL'],
