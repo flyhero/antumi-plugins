@@ -151,3 +151,13 @@ test('orders versions by semver precedence', () => {
   }
   assert.equal(compareVersions('1.2.3', '1.2.3'), 0)
 })
+
+test('records the environment variables a manifest names, sorted, and no such field for others', () => {
+  const bytes = pkg('1.0.0', { env: ['HOME', 'ACME_TOKEN'] })
+  const { entry } = build(bytes)
+  assert.deepEqual(entry.env, ['ACME_TOKEN', 'HOME'])
+  const rules = (indexEntry) => scanPackage(bytes, { indexEntry }).findings.filter((f) => f.rule === 'index/mismatch').map((f) => f.key)
+  assert.deepEqual(rules(entry), [])
+  assert.deepEqual(rules({ ...entry, env: undefined }), ['index/mismatch|manifest.json|env'])
+  assert.equal('env' in build(pkg()).entry, false)
+})

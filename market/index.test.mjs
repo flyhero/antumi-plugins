@@ -47,6 +47,11 @@ test('platforms, when present, is a sorted list of distinct known systems', () =
   for (const platforms of [[], ['win32'], ['windows', 'windows'], ['windows', 'macos'], 'windows', null]) assert.match(problems(index([entry({ platforms })])), /platforms must be distinct systems/, JSON.stringify(platforms))
 })
 
+test('env, when present, is a sorted list of distinct variable names', () => {
+  assert.deepEqual(validateIndex(index([entry({ env: ['ACME_TOKEN', 'HOME'] })])), [])
+  for (const env of [[], ['home'], ['HOME', 'HOME'], ['HOME', 'ACME_TOKEN'], 'HOME', null]) assert.match(problems(index([entry({ env })])), /env must be distinct variable names/, JSON.stringify(env))
+})
+
 test('ids are unique, sorted, and antumi. is reserved', () => {
   assert.match(problems(index([entry(), entry()])), /unique/)
   assert.match(problems(index([entry({ id: 'acme.b' }), entry({ id: 'acme.a' })])), /sorted by id/)

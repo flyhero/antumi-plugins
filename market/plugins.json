@@ -17,6 +17,11 @@
       "contributes": [
         "sources"
       ],
+      "env": [
+        "ANTUMI_CNB_API_BASE_URL",
+        "ANTUMI_CNB_BASE_URL",
+        "ANTUMI_CNB_TOKEN"
+      ],
       "access": {
         "antumi": [],
         "network": [
@@ -50,6 +55,9 @@
       "code": true,
       "contributes": [
         "sources"
+      ],
+      "env": [
+        "ANTUMI_GITHUB_TOKEN"
       ],
       "access": {
         "antumi": [],
@@ -88,6 +96,9 @@
       "code": true,
       "contributes": [
         "sources"
+      ],
+      "env": [
+        "ANTUMI_GITLAB_TOKEN"
       ],
       "access": {
         "antumi": [],
@@ -170,6 +181,10 @@
       "contributes": [
         "sources"
       ],
+      "env": [
+        "ANTUMI_JIRA_EMAIL",
+        "ANTUMI_JIRA_TOKEN"
+      ],
       "access": {
         "antumi": [],
         "network": [
@@ -203,6 +218,9 @@
       "contributes": [
         "sources"
       ],
+      "env": [
+        "ANTUMI_LINEAR_TOKEN"
+      ],
       "access": {
         "antumi": [],
         "network": [
@@ -234,6 +252,9 @@
       "code": true,
       "contributes": [
         "sources"
+      ],
+      "env": [
+        "ANTUMI_MEEGLE_TOKEN"
       ],
       "access": {
         "antumi": [],
@@ -313,18 +334,18 @@
       "contributes": [
         "fileViewers"
       ],
-      "access": {
-        "antumi": [],
-        "network": [],
-        "files": [],
-        "processes": []
-      },
       "fileExtensions": [
         "docx",
         "xls",
         "xlsm",
         "xlsx"
       ],
+      "access": {
+        "antumi": [],
+        "network": [],
+        "files": [],
+        "processes": []
+      },
       "scanned": {
         "at": "2026-12-24",
         "rules": 18
@@ -348,6 +369,9 @@
       "code": true,
       "contributes": [
         "sources"
+      ],
+      "env": [
+        "ANTUMI_TAPD_TOKEN"
       ],
       "access": {
         "antumi": [],
@@ -381,6 +405,9 @@
       "contributes": [
         "sources"
       ],
+      "env": [
+        "ANTUMI_ZENTAO_TOKEN"
+      ],
       "access": {
         "antumi": [],
         "network": [],
@@ -410,6 +437,10 @@
       "code": true,
       "contributes": [
         "sources"
+      ],
+      "env": [
+        "ANTUMI_GITEA_BASE_URL",
+        "ANTUMI_GITEA_TOKEN"
       ],
       "access": {
         "antumi": [],
@@ -448,6 +479,15 @@
         "schedules",
         "settings"
       ],
+      "platforms": [
+        "windows"
+      ],
+      "env": [
+        "APPDATA",
+        "LOCALAPPDATA",
+        "SYSTEMROOT",
+        "USERPROFILE"
+      ],
       "access": {
         "antumi": [
           {
@@ -480,10 +520,7 @@
       },
       "icon": {
         "path": "M7.5 7.5l4.2 10 1.5-4.3 4.3-1.5z M6 1.8l.7 2.4 M4.3 6.7l-2.4-.7 M11.7 3.4l-1.7 1.6 M5 10l-1.6 1.7"
-      },
-      "platforms": [
-        "windows"
-      ]
+      }
     },
     {
       "id": "ewk.doubao-checkin-protocol",
@@ -504,6 +541,15 @@
         "quotas",
         "schedules",
         "settings"
+      ],
+      "platforms": [
+        "windows"
+      ],
+      "env": [
+        "APPDATA",
+        "LOCALAPPDATA",
+        "SYSTEMROOT",
+        "USERPROFILE"
       ],
       "access": {
         "antumi": [
@@ -537,10 +583,7 @@
       },
       "icon": {
         "path": "M6.5 5 3 10l3.5 5 M13.5 5 17 10l-3.5 5 M11.2 4 8.8 16"
-      },
-      "platforms": [
-        "windows"
-      ]
+      }
     },
     {
       "id": "forever999.code-review",

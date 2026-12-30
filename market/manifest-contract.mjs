@@ -27,6 +27,7 @@ const VIEW_RENDERS = ['declarative', 'frame']
 const ID32 = /^[a-z][a-z0-9-]{0,31}$/
 // What a file viewer opens: lowercase, without the dot (PluginFileViewer in the protocol).
 const EXTENSION = /^[a-z0-9][a-z0-9_+-]{0,15}$/
+const ENV_NAME = /^[A-Z_][A-Z0-9_]*$/
 const SETTING_KEY = /^[a-z][a-zA-Z0-9]{0,31}$/
 const SETTING_TYPES = ['text', 'url', 'textarea', 'select', 'boolean', 'secret']
 const MENU_PLACES = ['task', 'conversation', 'message', 'file', 'titlebar', 'composer', 'composerHeader', 'composerActions']
@@ -380,7 +381,7 @@ export function readManifest(bytes) {
 
   let env = []
   if (raw.env !== undefined) {
-    if (!Array.isArray(raw.env) || raw.env.length > 32 || !raw.env.every((name) => typeof name === 'string' && /^[A-Z_][A-Z0-9_]*$/.test(name))) fail('env must be a list of variable names')
+    if (!Array.isArray(raw.env) || raw.env.length > 32 || !raw.env.every((name) => typeof name === 'string' && ENV_NAME.test(name))) fail('env must be a list of variable names')
     else env = raw.env
   }
 
@@ -436,6 +437,10 @@ export function fileExtensions(manifest) {
   const viewers = manifest.contributes.fileViewers
   return viewers && [...new Set(viewers.flatMap((i) => i.extensions))].sort()
 }
+
+// The environment variables its backend is given, as the index lists them; undefined without any.
+export const envNames = (manifest) => manifest.env.length ? [...new Set(manifest.env)].sort() : undefined
+export const isEnvList = (value) => Array.isArray(value) && value.length >= 1 && value.length <= 32 && value.every((name) => typeof name === 'string' && ENV_NAME.test(name)) && new Set(value).size === value.length
 
 export const mcpMains = (manifest) => (manifest.contributes.mcpServers ?? []).filter((i) => i.main).map((i) => i.main)
 
