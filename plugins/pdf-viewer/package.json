@@ -1,0 +1,21 @@
+{
+  "name": "antumi-plugin-pdf-viewer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "node ../../scripts/build.mjs pdf-viewer",
+    "check": "npm run typecheck && npm test && npm run build"
+  },
+  "bundlePlugins": "./bundle.mjs",
+  "dependencies": {
+    "@antumi/plugin-sdk": "^0.20.0",
+    "pdfjs-dist": "6.5.438"
+  }
+}

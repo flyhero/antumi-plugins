@@ -81,6 +81,21 @@ test('packages the official file viewer plugin without a backend', async () => {
   assert.equal(indexEntry.code, true)
 })
 
+test('packages the PDF viewer with all that pdf.js would fetch, and nothing a frame refuses', async () => {
+  const { directory, pkg, manifest } = await pluginPackage('pdf-viewer')
+  const viewers = await viewerFiles({ directory, pkg, manifest })
+  assert.deepEqual(Object.keys(viewers), ['pdf/index.html', 'pdf/page.css', 'pdf/page.js', 'pdf/worker.js'])
+  // The app serves a viewer's directory up to 8 MiB.
+  const size = Object.values(viewers).reduce((sum, bytes) => sum + bytes.length, 0)
+  assert.ok(size <= 8 * 1024 * 1024, `${size} bytes`)
+  const page = new TextDecoder().decode(viewers['pdf/page.js'])
+  for (const name of ['UniGB-UCS2-H.bcmap', 'GBK-EUC-H.bcmap', 'FoxitSymbol.pfb']) assert.ok(page.includes(`"${name}": \``), name)
+  assert.ok(!page.includes('LiberationSans-Regular.ttf": `'), 'a GPL font is bundled')
+  const { findings, indexEntry } = scanPackage(zipPackage(await packageFiles({ directory, manifest, viewers })))
+  assert.deepEqual(findings.filter(({ severity }) => severity === 'block'), [])
+  assert.deepEqual(indexEntry.fileExtensions, ['pdf'])
+})
+
 test('bundles a viewer as readable classic scripts, the same each time', async () => {
   const directory = await mkdtemp(path.join(tmpdir(), 'plugin-viewer-'))
   await mkdir(path.join(directory, 'src/text'), { recursive: true })

@@ -1,0 +1,31 @@
+{
+  "id": "antumi.pdf-viewer",
+  "version": "0.1.0",
+  "name": "PDF 预览",
+  "description": "在 Antumi 的文件面板里直接查看 PDF，可以搜索、缩放和复制文字。只读，不联网。",
+  "translations": {
+    "en": {
+      "name": "PDF preview",
+      "description": "View PDF files right in Antumi's files panel, with search, zoom and text copying. Read-only, with no network access."
+    }
+  },
+  "icon": { "file": "icon.svg" },
+  "engines": { "antumi": ">=0.23.4-beta.4 <1.0.0" },
+  "contributes": {
+    "fileViewers": [
+      {
+        "id": "pdf",
+        "title": "PDF 文档",
+        "translations": { "en": { "title": "PDF document" } },
+        "extensions": ["pdf"],
+        "entry": "pdf/index.html"
+      }
+    ]
+  },
+  "access": {
+    "antumi": [],
+    "network": [],
+    "files": [],
+    "processes": []
+  }
+}

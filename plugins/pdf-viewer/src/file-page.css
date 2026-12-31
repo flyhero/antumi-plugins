@@ -1,0 +1,29 @@
+/* The app sends its own colours under these names; these are for a value it does not send. */
+:root {
+  --bg: light-dark(#f8f8f8, #000000);
+  --surface: light-dark(#ffffff, #0d0d0d);
+  --fill: light-dark(rgb(0 0 0 / 3%), rgb(255 255 255 / 6%));
+  --fill-2: light-dark(rgb(0 0 0 / 6%), rgb(255 255 255 / 10%));
+  --border: light-dark(#eeeeee, #1a1a1a);
+  --border-2: light-dark(#e3e3e3, #202020);
+  --text: light-dark(#080808, #ffffff);
+  --text-muted: light-dark(#666666, #aaaaaa);
+  --accent: light-dark(#c2542d, #e0754c);
+  --accent-bg: light-dark(rgb(194 84 45 / 9%), rgb(224 117 76 / 14%));
+  --focus: light-dark(#c2542d55, #e0754c55);
+  --radius-sm: 6px;
+  --font: system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body { position: relative; overflow: hidden; background: var(--bg); color: var(--text); font: 13px/1.5 var(--font); }
+button { border: 0; background: none; color: inherit; font: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+
+#stage { height: 100%; }
+#stage.covered { visibility: hidden; }
+#notice { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 24px; text-align: center; }
+#notice strong { font-weight: 600; }
+#notice span { color: var(--text-muted); }

@@ -51,11 +51,14 @@ export async function releasePackage(tag) {
 
 // A file viewer whose entry is word/index.html is built from src/word: page.ts and page.css, and worker.ts
 // if there is one, are bundled under the same names; HTML and images beside them are taken as they are.
+// A library that needs changes to run in a frame gets them from esbuild plugins, the default export of the
+// file package.json names in bundlePlugins.
 const VIEWER_BUNDLES = ['page.ts', 'page.css', 'worker.ts']
 const VIEWER_STATIC = /\.(?:html|svg|png|jpg|webp|gif)$/
 
 export async function viewerFiles({ directory, pkg, manifest }) {
   const files = {}
+  const plugins = pkg.bundlePlugins ? (await import(pathToFileURL(path.join(directory, pkg.bundlePlugins)).href)).default : []
   for (const folder of [...new Set(viewerEntries(manifest).map(frameDirectory))].sort()) {
     if (!folder) throw new Error('A file viewer needs its HTML in a directory of its own')
     const source = path.join(directory, 'src', folder)
@@ -64,7 +67,7 @@ export async function viewerFiles({ directory, pkg, manifest }) {
     // Frames run classic scripts alone. Never minified: the market refuses code it cannot read.
     const { outputFiles } = await build({
       entryPoints: VIEWER_BUNDLES.filter((name) => names.includes(name)).map((name) => path.join(source, name)),
-      absWorkingDir: directory, outdir: path.join(directory, 'dist/plugin', folder), write: false, alias: pkg.bundleAlias,
+      absWorkingDir: directory, outdir: path.join(directory, 'dist/plugin', folder), write: false, alias: pkg.bundleAlias, plugins,
       bundle: true, platform: 'browser', format: 'iife', target: 'chrome130'
     })
     for (const file of outputFiles.sort((a, b) => (a.path < b.path ? -1 : 1))) files[folder + path.basename(file.path)] = file.contents
