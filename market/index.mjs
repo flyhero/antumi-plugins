@@ -5,8 +5,8 @@ import { KINDS, SCOPES, PLATFORMS, iconDataProblem, isEnvList, isExtensionList, 
 export const OFFICIAL_REPOSITORY = 'flyhero/antumi-plugins'
 export const INDEX_URL = new URL('./plugins.json', import.meta.url)
 
-const ENTRY_KEYS = ['id', 'name', 'description', 'descriptionEn', 'author', 'repository', 'tagPrefix', 'tag', 'version', 'asset', 'sha256', 'code', 'contributes', 'fileExtensions', 'platforms', 'env', 'access', 'scanned', 'icon']
-const REQUIRED = ENTRY_KEYS.filter((key) => !['tagPrefix', 'fileExtensions', 'platforms', 'env', 'icon'].includes(key))
+const ENTRY_KEYS = ['id', 'name', 'description', 'descriptionEn', 'author', 'repository', 'tagPrefix', 'tag', 'version', 'asset', 'sha256', 'code', 'contributes', 'fileExtensions', 'platforms', 'env', 'members', 'access', 'scanned', 'icon']
+const REQUIRED = ENTRY_KEYS.filter((key) => !['tagPrefix', 'fileExtensions', 'platforms', 'env', 'members', 'icon'].includes(key))
 export const ID = /^[a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]*)+$/
 export const VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?$/
 export const REPOSITORY = /^([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))\/([A-Za-z0-9._-]{1,100})$/
@@ -66,6 +66,9 @@ function validateEntry(entry, at, errors) {
 
   // What its backend reads from the user's environment, shown before the plugin is downloaded.
   if (entry.env !== undefined && (!isEnvList(entry.env) || entry.env.some((item, i) => i && entry.env[i - 1] >= item))) fail('env must be distinct variable names, sorted, or absent when the manifest has none')
+
+  // That its beforeTool also sees what members do, shown before the plugin is downloaded too.
+  if (entry.members !== undefined && !(entry.members === true && Array.isArray(entry.contributes) && entry.contributes.includes('beforeTool'))) fail('members can only be true, and goes with contributes beforeTool')
 
   const access = entry.access
   if (!isObject(access)) fail('access must be an object')

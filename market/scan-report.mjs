@@ -3,7 +3,7 @@ const VERDICT = {
   review: 'Needs review: no block findings, but there are new review findings.',
   blocked: 'Blocked: there are block findings.'
 }
-const ACCESS_TITLES = { antumi: 'Antumi scopes', network: 'Network origins', networkFromSettings: 'Addresses from settings', files: 'Files', processes: 'Programs it runs', browserSites: 'Browser sites', env: 'Environment variables', code: 'Code entry', mcpServers: 'MCP servers' }
+const ACCESS_TITLES = { antumi: 'Antumi scopes', network: 'Network origins', networkFromSettings: 'Addresses from settings', files: 'Files', processes: 'Programs it runs', browserSites: 'Browser sites', env: 'Environment variables', background: 'Process that stays', members: 'Asked about what members do', code: 'Code entry', mcpServers: 'MCP servers' }
 
 const cell = (text) => String(text).replace(/\|/g, '\\|').replace(/`/g, "'")
 const list = (items) => (items.length ? items.map((i) => `\`${cell(i)}\``).join(', ') : 'none')

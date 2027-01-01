@@ -32,7 +32,7 @@ PR 上的 Market scan 工作流按条目里的地址下载 Release 资产，核�
   "icon": { "path": "M4 5h12M4 10h12M4 15h7" } }
 ```
 
-`author` 必须是仓库所有者；`antumi.` 开头的 id 只属于 `flyhero/antumi-plugins`；`tag` 是 `tagPrefix + version`（没有前缀时为 `version` 或 `v` + `version`）；资产名是 `<名称>-<version>.zip`；`access`、`contributes` 和可选的 `icon` 必须与包内 `manifest.json` 一致：manifest 里有路径图标 `icon` 时原样抄进条目（实心图标带 `"fill": true`，`false` 和不写一样，不写进条目）；是包内的图片文件（`{ "file": … }`，见下）时，条目里写 `{ "data": "data:image/svg+xml;base64,…" }` 或 `{ "data": "data:image/png;base64,…" }`，即该文件原始字节的 base64，必须逐字一致；没有就不写。`contributes` 里有 `fileViewers` 时，条目还要写 `fileExtensions`：各个预览支持的扩展名合在一起，去重后按字母排序，例如 `["docx", "xls", "xlsx"]`；没有 `fileViewers` 就不能写。manifest 里有 `platforms`（支持的系统）时，条目也要写，按字母排序，例如 `["macos", "windows"]`；没有就不写。manifest 的 `env` 不为空时，条目也要写 `env`，去重后按字母排序；没有就不写。`node market/index.mjs` 校验整个索引，`data` 图标解码后同样要过下面的图标文件检查。
+`author` 必须是仓库所有者；`antumi.` 开头的 id 只属于 `flyhero/antumi-plugins`；`tag` 是 `tagPrefix + version`（没有前缀时为 `version` 或 `v` + `version`）；资产名是 `<名称>-<version>.zip`；`access`、`contributes` 和可选的 `icon` 必须与包内 `manifest.json` 一致：manifest 里有路径图标 `icon` 时原样抄进条目（实心图标带 `"fill": true`，`false` 和不写一样，不写进条目）；是包内的图片文件（`{ "file": … }`，见下）时，条目里写 `{ "data": "data:image/svg+xml;base64,…" }` 或 `{ "data": "data:image/png;base64,…" }`，即该文件原始字节的 base64，必须逐字一致；没有就不写。`contributes` 里有 `fileViewers` 时，条目还要写 `fileExtensions`：各个预览支持的扩展名合在一起，去重后按字母排序，例如 `["docx", "xls", "xlsx"]`；没有 `fileViewers` 就不能写。manifest 里有 `platforms`（支持的系统）时，条目也要写，按字母排序，例如 `["macos", "windows"]`；没有就不写。manifest 的 `env` 不为空时，条目也要写 `env`，去重后按字母排序；没有就不写。`beforeTool` 写了 `"members": true` 时，条目也要写 `"members": true`；没有就不写。`node market/index.mjs` 校验整个索引，`data` 图标解码后同样要过下面的图标文件检查。
 
 **插件图标的两种写法。** 一是一条 SVG 路径 `{ "path": "…", "fill"?: true }`，按应用的主题色画；二是包里自带的标志 `{ "file": "assets/logo.svg" }`，按文件原本的颜色显示，适合多色的平台标志。`file` 必须是包内的 `.svg` 或 `.png`（扩展名小写），路径规则与其他贡献的文件相同（不能是绝对路径、不能含 `..`、`.` 段、反斜杠或 NUL），最大 16 KiB，内容要与扩展名相符：PNG 以 8 字节 PNG 签名开头；SVG 是 UTF-8 的 XML 文本，根元素是 `<svg`（前面只能有 XML 声明、注释和空白）。SVG 里出现以下任一项即被拒绝：`<script`、`foreignObject`、任何 `on…=` 事件属性、指向本文件 `#片段` 以外的 `href`/`xlink:href`（因此 `<use>` 不能引用外部文件）、指向 `#片段` 以外的 `url(`、`<image`、`<!ENTITY` 或 `<!DOCTYPE`、CSS 的 `@import`、任何反斜杠（CSS 转义可以藏起一个 `url(`）。这些检查与应用一致（`manifest-contract.mjs` 的 `iconFileProblem`）；图标文件缺失或不合格时整个包无效（退出码 2），与清单里的图标不是路径时一样。本仓库的构建（`scripts/build.mjs`）把清单声明的图标文件从插件目录的同一路径复制进 `dist/plugin/` 和 ZIP，并在打包前做同样的检查。
 
@@ -53,7 +53,7 @@ PR 上的 Market scan 工作流按条目里的地址下载 Release 资产，核�
 - 没有 `block`，没有新增的 `review` 发现，且访问清单没有增加：直接更新条目并提交到默认分支。
 - 否则开一个 PR，正文是 Markdown 报告，交给维护者。关闭的 PR 视为拒绝，不会重复开。
 
-「访问增加」指新增了权限、域名、文件、外部程序、`networkFromSettings`（访问用户在设置里填的地址）、浏览器站点、环境变量、MCP 服务，从无代码变为有代码，或新引入 `fs`、`child_process` 等模块。例外：上一版完全没有 `access` 字段时，首次声明的域名、文件、外部程序不算增加（应用同样这样处理），只有新的 Antumi 权限算。
+「访问增加」指新增了权限、域名、文件、外部程序、`networkFromSettings`（访问用户在设置里填的地址）、浏览器站点、环境变量、MCP 服务、一直运行的后台、对成员操作的询问，从无代码变为有代码，或新引入 `fs`、`child_process` 等模块。例外：上一版完全没有 `access` 字段时，首次声明的域名、文件、外部程序不算增加（应用同样这样处理），只有新的 Antumi 权限算。
 
 ## 下载量和更新日期
 
@@ -71,7 +71,7 @@ PR 上的 Market scan 工作流按条目里的地址下载 Release 资产，核�
 
 ## 规则
 
-每条规则有固定 id 与级别：`block` 必须修复，`review` 交给人判断。规则集版本 `RULE_SET` 写入报告和索引，规则变化时递增；当前是 22（第 2 版加入宿主调用与事件的范围检查；第 3 版加入 `network/same-site-host`；第 4 版加入视图、`@` 引用、发送前上下文、主题与配色的检查；第 5 版检查插件图标 `icon`：只能是一条 SVG 路径（线条，或带 `fill` 的实心图形，最多 2048 字符），并要与索引条目一致；第 6 版检查页面的 `placement`：只能是 `sidebar` 或 `settings`，最多一个页面是 `settings`；第 7 版允许图标是包内的 `.svg` 或 `.png` 文件，按上面的检查拒绝不合格的文件，索引里以 `data` URL 列出并与包内文件逐字比对；第 8 版不再对后台入口报 `env/whole-object`，`.startsWith('https://')` 这类协议头检查也不再算作地址；第 13 版把技能按“含 `SKILL.md` 的目录”、宠物按目录核对，以前会误拦，并且不再把页面里的 `host.call`（调插件自己的后台）当作宿主方法；第 14 版加入文件预览 `fileViewers`，并用 `viewer/network` 拦下在预览目录里提到 WebRTC 或预连接的包，页面策略管不到这两样；第 15 版加入记忆库 `memory`；第 16 版检查插件设置的 `bindsCredential` 和 `requiredUnless`，并要求用了它们或 `memory` 的插件在 `engines.antumi` 的每个候选范围明确写出 `>=0.23.4-beta.4` 或更高的下限；第 17 版允许按钮放到输入框上方和发送旁边；第 18 版加入读写草稿的命令（`commands[].draft`）；第 19 版加入支持的系统 `platforms`；第 20 版加入通过 Antumi 读取 PR（`pullRequests:read`）；第 21 版把插件读取的环境变量 `env` 写进索引；第 22 版加入选模型和选文件夹；已列出的版本要按新规则集重新扫描）。
+每条规则有固定 id 与级别：`block` 必须修复，`review` 交给人判断。规则集版本 `RULE_SET` 写入报告和索引，规则变化时递增；当前是 23（第 2 版加入宿主调用与事件的范围检查；第 3 版加入 `network/same-site-host`；第 4 版加入视图、`@` 引用、发送前上下文、主题与配色的检查；第 5 版检查插件图标 `icon`：只能是一条 SVG 路径（线条，或带 `fill` 的实心图形，最多 2048 字符），并要与索引条目一致；第 6 版检查页面的 `placement`：只能是 `sidebar` 或 `settings`，最多一个页面是 `settings`；第 7 版允许图标是包内的 `.svg` 或 `.png` 文件，按上面的检查拒绝不合格的文件，索引里以 `data` URL 列出并与包内文件逐字比对；第 8 版不再对后台入口报 `env/whole-object`，`.startsWith('https://')` 这类协议头检查也不再算作地址；第 13 版把技能按“含 `SKILL.md` 的目录”、宠物按目录核对，以前会误拦，并且不再把页面里的 `host.call`（调插件自己的后台）当作宿主方法；第 14 版加入文件预览 `fileViewers`，并用 `viewer/network` 拦下在预览目录里提到 WebRTC 或预连接的包，页面策略管不到这两样；第 15 版加入记忆库 `memory`；第 16 版检查插件设置的 `bindsCredential` 和 `requiredUnless`，并要求用了它们或 `memory` 的插件在 `engines.antumi` 的每个候选范围明确写出 `>=0.23.4-beta.4` 或更高的下限；第 17 版允许按钮放到输入框上方和发送旁边；第 18 版加入读写草稿的命令（`commands[].draft`）；第 19 版加入支持的系统 `platforms`；第 20 版加入通过 Antumi 读取 PR（`pullRequests:read`）；第 21 版把插件读取的环境变量 `env` 写进索引；第 22 版加入选模型和选文件夹；第 23 版加入一直运行的后台和对成员操作的询问；已列出的版本要按新规则集重新扫描）。
 
 | 类别 | 规则 id（级别） | 检查什么 |
 | --- | --- | --- |
@@ -83,7 +83,7 @@ PR 上的 Market scan 工作流按条目里的地址下载 Release 资产，核�
 | 环境变量 | `env/undeclared`、`env/dynamic-read`（block）；`env/runtime-variable`、`env/whole-object`（review） | 读取的 `process.env.NAME` 必须在 `env` 里；`process.env[x]` 为 block；展开、遍历或整体传递 `process.env` 为 review，后台入口（`entry.main`）除外：Antumi 启动它时只交给它 `env` 里声明的变量，MCP 脚本则带着 agent 的全部环境变量；`NODE_ENV`、`NO_COLOR`、`*_PROXY` 等常见运行时变量为 review。 |
 | 宿主调用与事件 | `host/scope-missing`、`events/scope-missing`、`access/backend-without-access`（block）；`host/dynamic-method`、`host/unknown-method`（review） | 插件的后台可以向 Antumi 要数据（任务、会话、代码改动等）。代码里每个宿主调用的方法，对应的范围都必须写在 `access.antumi` 里：扫描找出 `host.call('方法名', …)`（接收者叫 `host`，含 `context.host`）和存储的简写 `host.storage.get/set/delete/keys`，按 `host-methods.mjs` 里的「方法 → 范围」表核对。订阅的每个事件所需的范围同样必须在 `access.antumi` 里。声明了 `events`、`schedules`、`commands` 或 `fileViewers` 却完全没有 `access` 的插件被拦下：带代码的插件都要写访问清单，什么都不用就写空的。方法名不是字符串字面量的调用为 `review`，表里没有的方法也是 `review`（可能是拼错，也可能是表该更新了）。 |
 | 界面、钩子与外观 | `prompt/scope-missing`、`memory/scope-missing`、`hook/scope-missing`、`draft/scope-missing`、`styles/palette-invalid`、`styles/theme-invalid`、`package/page-directory`（block） | 见下。 |
-| 与索引一致 | `index/mismatch`、`index/previous-mismatch`（block） | `--index-entry` 时，id、版本、`icon`、`access`、`code`、`contributes`、`fileExtensions`、`platforms`、`env` 必须与条目相同（图标文件按 `data` URL 逐字比较）；`--previous` 的包必须是同一个插件。 |
+| 与索引一致 | `index/mismatch`、`index/previous-mismatch`（block） | `--index-entry` 时，id、版本、`icon`、`access`、`code`、`contributes`、`fileExtensions`、`platforms`、`env`、`members` 必须与条目相同（图标文件按 `data` URL 逐字比较）；`--previous` 的包必须是同一个插件。 |
 
 **网络规则的细节。** 从 AST 的字符串字面量和模板开头里取出 `http(s)://`、`ws(s)://` 地址。主机按「源」精确匹配 `access.network` 与 `browserSites` 的 `origin`/`requestOrigins`：不支持通配，子域名要单独列（`api.acme.dev` 不覆盖 `acme.dev`），显式端口要与声明相同（默认端口等价），`wss` 按 `https`、`ws` 按 `http` 对待。`localhost`、回环地址、`example.*` 等保留域名，以及标准标识用的地址（W3C、JSON Schema、WHATWG、IETF、MDN 等，及 `.dtd`/`.xsd` 路径）不检查。整个字符串就是一个地址时视为请求目标，未声明为 `block`；地址夹在一句话里（多见于依赖的报错或文档链接）只算 `review`，因为无法确定它是不是被请求。`https://${host}` 这类主机在运行时才拼出来的为 `review`（只有协议头、作为 `.startsWith()` 参数的字面量是检查，不算地址），且这类插件（例如用户自填站点地址）无法在静态声明里列全；这类插件可在 `access` 里写 `networkFromSettings: true`，但代码里写死的主机仍须由 `access.network` 或 `browserSites` 覆盖。
 
@@ -144,3 +144,5 @@ PR 上的 Market scan 工作流按条目里的地址下载 Release 资产，核�
 **读取 PR（规则集 20）。** 认识范围 `pullRequests:read` 和它的四个宿主方法 `pullRequests.get`、`pullRequests.checks`、`pullRequests.reviews`、`pullRequests.comments`，缺了范围报 `host/scope-missing`。旧版本没有、新版本加上，算扩大访问。它能读到用户的代码平台账号可见的任何 PR，包括私有仓库的，审核时看它把内容发给了谁。
 
 **选模型和选文件夹（规则集 22）。** 认识宿主方法 `agents.models`（范围 `agents:read`）和 `conversations.setModel`（范围 `conversations:send`）。文本设置可以写 `folder: true`，不能带默认值，`engines.antumi` 的每个候选范围都要从 `>=0.26.0` 或更高写起；面板的 `when` 同样要 `>=0.23.5-beta.1` 或更高。选了文件夹的插件能让智能体在里面干活，审核时看它拿这个文件夹做什么。
+
+**一直运行的后台和成员的操作（规则集 23）。** `contributes` 还认 `background`：一个对象，不是列表，有 `label`（1 到 64 个字符），可带 `translations`；它要有 Node 入口，没有 `access` 的包报 `access/backend-without-access`。`beforeTool` 可以写布尔值 `members`，为 `true` 时团队成员和委派成员操作前也会问它。用了其中任何一个，`engines.antumi` 的每个候选范围都必须明确写出 `>=0.27.0` 或更高的下限。应用按条目的 `contributes`（有没有 `background`）和 `members` 在安装前告诉用户。

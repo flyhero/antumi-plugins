@@ -161,3 +161,13 @@ test('records the environment variables a manifest names, sorted, and no such fi
   assert.deepEqual(rules({ ...entry, env: undefined }), ['index/mismatch|manifest.json|env'])
   assert.equal('env' in build(pkg()).entry, false)
 })
+
+test('records that a beforeTool is asked about members, and holds the package to it', () => {
+  const beforeTool = { label: 'Guard', match: { kinds: ['command'] }, members: true }
+  const access = { antumi: [{ scope: 'conversations:content' }, { scope: 'tools:refuse' }], network: ['https://api.acme.dev'], files: [], processes: [] }
+  const bytes = pkg('1.0.0', { engines: { antumi: '>=0.27.0' }, contributes: { beforeTool }, access })
+  const { entry } = build(bytes)
+  assert.equal(entry.members, true)
+  assert.deepEqual(scanPackage(bytes, { indexEntry: { ...entry, members: undefined } }).findings.map((f) => f.key), ['index/mismatch|manifest.json|members'])
+  assert.equal('members' in build(pkg()).entry, false)
+})

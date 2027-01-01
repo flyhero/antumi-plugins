@@ -7,7 +7,7 @@ import { isSafePath } from './plugin-archive.mjs'
 import { promptPatternProblem } from './prompt-pattern.mjs'
 
 export const SCOPES = ['tasks:read', 'tasks:write', 'tasks:edit', 'conversations:read', 'conversations:content', 'conversations:send', 'conversations:manage', 'tools:refuse', 'workspace:read', 'sources:read', 'agents:read', 'usage:read', 'routines:run', 'model:quick', 'notify', 'composer:draft', 'pullRequests:read']
-export const KINDS = ['sources', 'pages', 'skills', 'chatCommands', 'mcpServers', 'pets', 'settings', 'events', 'schedules', 'commands', 'menus', 'views', 'mentions', 'promptContext', 'memory', 'beforeTool', 'tools', 'quotas', 'checkins', 'fileViewers', 'markdownThemes', 'palettes']
+export const KINDS = ['sources', 'pages', 'skills', 'chatCommands', 'mcpServers', 'pets', 'settings', 'events', 'schedules', 'commands', 'menus', 'views', 'mentions', 'promptContext', 'memory', 'beforeTool', 'background', 'tools', 'quotas', 'checkins', 'fileViewers', 'markdownThemes', 'palettes']
 // Declarations whose code runs in the plugin's backend when they fire (rule set 2).
 // promptContext, memory and beforeTool have scope rules of their own.
 export const BACKEND_KINDS = ['events', 'schedules', 'commands', 'mentions', 'tools', 'quotas', 'checkins']
@@ -168,8 +168,12 @@ function beforeToolProblem(item) {
   if (!isObject(item) || !isLabel(item.label) || !isTranslated(item.translations, 'label') || !isObject(item.match)) return 'needs a label and a match'
   const { kinds } = item.match
   if (!Array.isArray(kinds) || !kinds.length || new Set(kinds).size !== kinds.length || !kinds.every((kind) => BEFORE_TOOL_KINDS.includes(kind))) return 'match.kinds must list command, edit or other, each once'
+  if (item.members !== undefined && typeof item.members !== 'boolean') return 'members must be true or false'
   return matchProblem(item.match)
 }
+
+// Why a background declaration (one object: a process that stays while the plugin is on) is refused, or null.
+const backgroundProblem = (item) => isObject(item) && isLabel(item.label) && isTranslated(item.translations, 'label') ? null : 'needs a label of up to 64 characters'
 
 function matchProblem({ keywords, pattern }) {
   if (keywords !== undefined && !(Array.isArray(keywords) && keywords.length >= 1 && keywords.length <= 16 && keywords.every((word) => typeof word === 'string' && word.length >= 2 && word.length <= 40))) return 'match.keywords must be 1 to 16 words of 2 to 40 characters'
@@ -203,6 +207,9 @@ function toolProblem(item) {
 // each: PLUGIN_ENGINE_FLOORS in the protocol, in its order.
 const hasSetting = (key) => ({ settings }) => Array.isArray(settings) && settings.some((setting) => isObject(setting) && setting[key] !== undefined)
 const ENGINE_FLOORS = [
+  { since: '0.27.0', name: 'a process that stays (background)', declared: ({ background }) => isObject(background) },
+  // Even when false: an older host drops the key all the same.
+  { since: '0.27.0', name: 'a beforeTool that has members', declared: ({ beforeTool }) => isObject(beforeTool) && beforeTool.members !== undefined },
   { since: '0.26.0', name: 'a setting that has folder', declared: hasSetting('folder') },
   { since: '0.23.5-beta.1', name: 'a panel that has when', declared: ({ views }) => Array.isArray(views) && views.some((view) => isObject(view) && isObject(view.when)) },
   { since: '0.23.4-beta.4', name: 'a memory store', declared: ({ memory }) => isObject(memory) },
@@ -286,6 +293,12 @@ export function readManifest(bytes) {
         else contributes.beforeTool = list
         continue
       }
+      if (kind === 'background') {
+        const problem = backgroundProblem(list)
+        if (problem) fail(`contributes.background ${problem}`)
+        else contributes.background = list
+        continue
+      }
       if (!Array.isArray(list) || list.length > (LIST_LIMITS[kind] ?? 64)) { fail(`contributes.${kind} must be a list${LIST_LIMITS[kind] ? ` of up to ${LIST_LIMITS[kind]}` : ''}`); continue }
       list.forEach((item, i) => {
         const at = `contributes.${kind}[${i}]`
@@ -354,6 +367,7 @@ export function readManifest(bytes) {
     if (floor) fail(`engines.antumi must specify >=${floor.since} or later in every range for ${floor.name}`)
     if (contributes.quotas && !entry) fail('contributes.quotas requires a node entry')
     if (contributes.memory && !entry) fail('contributes.memory requires a node entry')
+    if (contributes.background && !entry) fail('contributes.background requires a node entry')
     if (contributes.checkins) {
       const quotas = new Set((contributes.quotas ?? []).map((quota) => quota?.id))
       const targets = contributes.checkins.map((item) => item?.target?.quota).filter((id) => typeof id === 'string')
@@ -446,6 +460,10 @@ export function fileExtensions(manifest) {
 export const envNames = (manifest) => manifest.env.length ? [...new Set(manifest.env)].sort() : undefined
 export const isEnvList = (value) => Array.isArray(value) && value.length >= 1 && value.length <= 32 && value.every((name) => typeof name === 'string' && ENV_NAME.test(name)) && new Set(value).size === value.length
 
+// Whether its beforeTool is asked about team members and delegated members too, as the index lists it;
+// undefined when not. A process that stays needs no field: contributes names background.
+export const asksMembers = (manifest) => manifest.contributes.beforeTool?.members === true ? true : undefined
+
 export const mcpMains = (manifest) => (manifest.contributes.mcpServers ?? []).filter((i) => i.main).map((i) => i.main)
 
 // The index's `code`, as the app defines it: a backend, a script an agent runs (an MCP server's main), or a file viewer.
@@ -471,6 +489,8 @@ export function accessItems(manifest) {
     networkFromSettings: manifest.access.networkFromSettings ? ['true'] : [],
     browserSites: [...new Set(manifest.browserSites.flatMap((s) => [s.origin, ...(s.requestOrigins ?? [])]))].sort(),
     env: [...manifest.env].sort(),
+    background: manifest.contributes.background ? ['true'] : [],
+    members: asksMembers(manifest) ? ['true'] : [],
     code: manifest.entry ? ['node:' + manifest.entry.main] : [],
     mcpServers: (manifest.contributes.mcpServers ?? []).map((i) => (i.main ? `main:${i.main}` : `url:${i.url}`)).sort()
   }

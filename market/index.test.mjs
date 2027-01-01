@@ -52,6 +52,11 @@ test('env, when present, is a sorted list of distinct variable names', () => {
   for (const env of [[], ['home'], ['HOME', 'HOME'], ['HOME', 'ACME_TOKEN'], 'HOME', null]) assert.match(problems(index([entry({ env })])), /env must be distinct variable names/, JSON.stringify(env))
 })
 
+test('members, when present, is true and goes with beforeTool', () => {
+  assert.deepEqual(validateIndex(index([entry({ contributes: ['beforeTool'], members: true })])), [])
+  for (const fields of [{ contributes: ['beforeTool'], members: false }, { members: true }]) assert.match(problems(index([entry(fields)])), /members can only be true/, JSON.stringify(fields))
+})
+
 test('ids are unique, sorted, and antumi. is reserved', () => {
   assert.match(problems(index([entry(), entry()])), /unique/)
   assert.match(problems(index([entry({ id: 'acme.b' }), entry({ id: 'acme.a' })])), /sorted by id/)

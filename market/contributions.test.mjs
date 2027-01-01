@@ -401,3 +401,31 @@ test('a file viewer may not name what gets past its policy', () => {
   assert.ok(rulesOf(scanPackage(viewerPackage({ 'word/index.html': '<link rel="preconnect" href="https://a.example">' }))).includes('viewer/network'))
   assert.ok(!rulesOf(scanPackage(viewerPackage())).includes('viewer/network'))
 })
+
+const engines = { antumi: '>=0.27.0 <1.0.0' }
+const staying = { background: { label: 'Inbox' } }
+
+test('a process that stays is listed, needs an entry, an access list and the floor that keeps out hosts which drop it', () => {
+  const report = scanPackage(packageOf({}, { engines, contributes: staying, ...grants() }))
+  assert.equal(report.verdict, 'clean', JSON.stringify(report.findings))
+  assert.deepEqual(report.indexEntry.contributes, ['background'])
+  assert.deepEqual(rulesOf(scanPackage(packageOf({}, { engines, contributes: staying, access: null }))), ['access/backend-without-access'])
+  assert.throws(() => scanPackage(packageOf({}, { engines, contributes: staying, entry: null, ...grants() })), /requires a node entry/)
+  for (const background of [[{ label: 'Inbox' }], {}, { label: '' }, { label: 'x'.repeat(65) }]) refused({ background }, /background needs a label/)
+  refused(staying, />=0\.27\.0 or later in every range for a process that stays/)
+})
+
+test('a beforeTool asked about members says so in the entry, and needs the floor even when it is false', () => {
+  const guard = (members) => ({ engines, contributes: { beforeTool: { ...hook(), ...(members === undefined ? {} : { members }) } }, ...grants('conversations:content', 'tools:refuse') })
+  assert.equal(scanPackage(packageOf({}, guard(true))).indexEntry.members, true)
+  for (const members of [undefined, false]) assert.equal(scanPackage(packageOf({}, guard(members))).indexEntry.members, undefined)
+  refused({ beforeTool: { ...hook(), members: 'yes' } }, /members must be true or false/)
+  for (const members of [true, false]) refused({ beforeTool: { ...hook(), members } }, />=0\.27\.0 or later in every range for a beforeTool that has members/)
+})
+
+test('a version that starts to stay running or to be asked about members waits for a maintainer', () => {
+  const version = (number, contributes) => packageOf({}, { version: number, engines, contributes, ...grants('conversations:content', 'tools:refuse') })
+  const before = version('1.0.0', { beforeTool: hook() })
+  assert.equal(scanPackage(version('1.1.0', { beforeTool: hook() }), { previous: before }).accessWidened, false)
+  for (const contributes of [{ beforeTool: hook(), ...staying }, { beforeTool: { ...hook(), members: true } }]) assert.equal(scanPackage(version('1.1.0', contributes), { previous: before }).accessWidened, true)
+})

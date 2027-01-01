@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url'
 import { PackageError, isSafePath, readArchive } from './plugin-archive.mjs'
 import { analyzeSource, isAntumiPath, readability } from './code-facts.mjs'
 import { parseScripts } from './js-syntax.mjs'
-import { BACKEND_KINDS, BEFORE_TOOL_SCOPES, DRAFT_SCOPE, MEMORY_SCOPES, PROMPT_CONTEXT_SCOPES, accessItems, contributedFiles, contributedFolders, contributionKinds, declaredOrigins, envNames, fileExtensions, frameDirectory, framedEntries, hasCode, iconDataUrl, iconFileProblem, iconOf, indexAccess, mcpMains, pageEntries, readManifest, viewerEntries } from './manifest-contract.mjs'
+import { BACKEND_KINDS, BEFORE_TOOL_SCOPES, DRAFT_SCOPE, MEMORY_SCOPES, PROMPT_CONTEXT_SCOPES, accessItems, asksMembers, contributedFiles, contributedFolders, contributionKinds, declaredOrigins, envNames, fileExtensions, frameDirectory, framedEntries, hasCode, iconDataUrl, iconFileProblem, iconOf, indexAccess, mcpMains, pageEntries, readManifest, viewerEntries } from './manifest-contract.mjs'
 import { styleFileProblem } from './style-files.mjs'
 import { EVENT_SCOPES, HOST_METHODS } from './host-methods.mjs'
 import { renderMarkdown } from './scan-report.mjs'
@@ -38,7 +38,9 @@ import { renderMarkdown } from './scan-report.mjs'
 // 21: the environment variables a plugin reads (env), which must agree with the index.
 // 22: choosing a model (agents.models, conversations.setModel) and a setting that is a folder, which
 //     engines.antumi must keep older hosts out of, as it now does for a panel's when.
-export const RULE_SET = 22
+// 23: a process that stays (background) and a beforeTool asked about members too, which engines.antumi must
+//     keep older hosts out of. Either one new is a widening, and members must agree with the index.
+export const RULE_SET = 23
 
 export const RULES = {
   'package/path-escape': ['block', 'An entry path is absolute, uses "..", or contains a backslash or NUL'],
@@ -307,7 +309,7 @@ function analyze(bytes) {
   for (const command of manifest.contributes.commands ?? []) {
     if (command.draft && !granted(DRAFT_SCOPE)) add('draft/scope-missing', { file: 'manifest.json', excerpt: `command ${command.id} needs ${DRAFT_SCOPE}`, detail: command.id })
   }
-  const backend = [...BACKEND_KINDS, 'fileViewers'].filter((kind) => manifest.contributes[kind]?.length)
+  const backend = [...[...BACKEND_KINDS, 'fileViewers'].filter((kind) => manifest.contributes[kind]?.length), ...(manifest.contributes.background ? ['background'] : [])]
   if (backend.length && !manifest.hasAccess) add('access/backend-without-access', { file: 'manifest.json', excerpt: `declares ${backend.join(', ')}`, detail: backend.join(',') })
   for (const server of manifest.contributes.mcpServers ?? []) {
     if (!server.url) continue
@@ -360,8 +362,8 @@ function lineAt(text, pos) {
 const sorted = (set) => [...set].sort()
 
 function compareWithIndex({ manifest, icon }, entry, add) {
-  const wanted = { id: entry.id, version: entry.version, icon: iconOf(entry.icon) ?? null, code: !!entry.code, contributes: [...(entry.contributes ?? [])].sort(), fileExtensions: entry.fileExtensions, platforms: entry.platforms, env: entry.env, access: indexAccess({ access: { antumi: entry.access?.antumi ?? [], network: entry.access?.network ?? [], files: entry.access?.files ?? [], processes: entry.access?.processes ?? [], networkFromSettings: entry.access?.networkFromSettings === true } }) }
-  const actual = { id: manifest.id, version: manifest.version, icon: icon ?? null, code: hasCode(manifest), contributes: contributionKinds(manifest), fileExtensions: fileExtensions(manifest), platforms: manifest.platforms, env: envNames(manifest), access: indexAccess(manifest) }
+  const wanted = { id: entry.id, version: entry.version, icon: iconOf(entry.icon) ?? null, code: !!entry.code, contributes: [...(entry.contributes ?? [])].sort(), fileExtensions: entry.fileExtensions, platforms: entry.platforms, env: entry.env, members: entry.members, access: indexAccess({ access: { antumi: entry.access?.antumi ?? [], network: entry.access?.network ?? [], files: entry.access?.files ?? [], processes: entry.access?.processes ?? [], networkFromSettings: entry.access?.networkFromSettings === true } }) }
+  const actual = { id: manifest.id, version: manifest.version, icon: icon ?? null, code: hasCode(manifest), contributes: contributionKinds(manifest), fileExtensions: fileExtensions(manifest), platforms: manifest.platforms, env: envNames(manifest), members: asksMembers(manifest), access: indexAccess(manifest) }
   for (const key of Object.keys(wanted)) {
     if (JSON.stringify(wanted[key]) !== JSON.stringify(actual[key])) add('index/mismatch', { file: 'manifest.json', excerpt: `${key}: manifest ${JSON.stringify(actual[key])}, index ${JSON.stringify(wanted[key])}`, detail: key })
   }
@@ -395,8 +397,8 @@ export function scanPackage(bytes, { previous, indexEntry } = {}) {
     summary: { block: blocking.length, review: review.length, knownReview: findings.filter((f) => f.severity === 'review' && f.known).length },
     package: { id: current.manifest.id, version: current.manifest.version, name: current.manifest.name ?? null, code: hasCode(current.manifest), contributes: contributionKinds(current.manifest), files: current.archive.entries.filter((e) => !e.directory).length, bytes: bytes.length, sha256: current.sha256 },
     // The part of an index entry that comes from the package itself.
-    // icon, fileExtensions, platforms and env: undefined where the manifest has none, so a release that drops one drops it from the entry.
-    indexEntry: { code: hasCode(current.manifest), contributes: contributionKinds(current.manifest), fileExtensions: fileExtensions(current.manifest), platforms: current.manifest.platforms, env: envNames(current.manifest), access: indexAccess(current.manifest), icon: current.icon },
+    // icon, fileExtensions, platforms, env and members: undefined where the manifest has none, so a release that drops one drops it from the entry.
+    indexEntry: { code: hasCode(current.manifest), contributes: contributionKinds(current.manifest), fileExtensions: fileExtensions(current.manifest), platforms: current.manifest.platforms, env: envNames(current.manifest), members: asksMembers(current.manifest), access: indexAccess(current.manifest), icon: current.icon },
     access: accessItems(current.manifest),
     detected: { hosts: sorted(current.facts.hosts), modules: sorted(current.facts.modules), env: sorted(current.facts.env), hostMethods: sorted(current.facts.hostMethods), events: sorted(current.facts.events) },
     previous: comparison ?? null,
