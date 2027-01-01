@@ -461,7 +461,7 @@ export class ZentaoClient {
   }
 }
 
-async function readJson(response: Response, max: number): Promise<unknown> {
+export async function readJson(response: Response, max: number): Promise<unknown> {
   if (Number(response.headers.get('content-length')) > max) {
     await response.body?.cancel()
     throw new SourceError('response-too-large', '禅道返回内容过大')
@@ -488,7 +488,7 @@ async function readJson(response: Response, max: number): Promise<unknown> {
 
 // ZenTao's own words for a refused action (「总计消耗为0时不能完成任务」), short and without markup;
 // never the whole body.
-function reasonText(data: unknown): string {
+export function reasonText(data: unknown): string {
   const texts: string[] = []
   const collect = (value: unknown, depth: number) => {
     if (typeof value === 'string') texts.push(value)

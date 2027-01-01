@@ -23,7 +23,7 @@ describe('ZenTao source', () => {
   it('validates a token against the configured site before saving it', async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ profile: { account: 'ann', realname: 'Ann' } }))
     const source = zentaoSource((url, key) => new ZentaoClient(url, key, fetcher))
-    const result = await source.login({ prompt: async () => ' token ', notify: () => {} }, { apiBase: base }, signal)
+    const result = await source.login({ prompt: async ({ kind }) => kind === 'select' ? 'token' : ' token ', notify: () => {} }, { apiBase: base }, signal)
     expect(result).toEqual({ credential: { kind: 'token', payload: { token: 'token' } }, account: 'Ann (ann)' })
     expect(fetcher.mock.calls[0]).toMatchObject([`${base}/user`, { headers: { Token: 'token' }, redirect: 'error' }])
   })

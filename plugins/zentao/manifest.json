@@ -1,6 +1,6 @@
 {
   "id": "antumi.zentao",
-  "version": "0.6.2",
+  "version": "0.7.0",
   "name": "禅道",
   "description": "同步禅道的任务、Bug 和需求（RESTful API v1）。",
   "translations": {
@@ -13,7 +13,7 @@
   "engines": { "antumi": ">=0.15.11 <1.0.0" },
   "contributes": {
     "sources": [{
-      "id": "zentao", "commentSync": 1, "writeback": 1, "writebackComment": false, "name": "禅道",
+      "id": "zentao", "commentSync": 1, "credentialRenewal": 1, "writeback": 1, "writebackComment": false, "name": "禅道",
       "writebackRules": {"start": {"presets": [{"value": "进行中", "label": "开始或继续任务（Bug、需求不变）", "translations": {"en": {"label": "Start or resume a task (bugs and stories unchanged)"}}}], "custom": false}, "review": {"presets": [{"value": "已完成|已解决", "label": "完成任务、解决 Bug", "translations": {"en": {"label": "Finish a task, resolve a bug"}}}], "custom": false}, "done": {"presets": [{"value": "已完成|已解决|已关闭", "label": "完成任务、解决 Bug、关闭需求", "translations": {"en": {"label": "Finish a task, resolve a bug, close a story"}}}], "custom": false, "hint": "不提供关闭 Bug：解决后由创建人验证并关闭。", "translations": {"en": {"hint": "Closing a bug is not offered: its creator verifies and closes it once resolved."}}}},
       "writebackTypes": [
         {"id": "task", "label": "任务", "translations": {"en": {"label": "Task"}}, "rules": {"start": {"presets": [{"value": "进行中", "label": "开始或继续任务", "translations": {"en": {"label": "Start or resume the task"}}}], "custom": false}, "review": {"presets": [{"value": "已完成", "label": "完成任务", "translations": {"en": {"label": "Finish the task"}}}], "custom": false}, "done": {"presets": [{"value": "已完成", "label": "完成任务", "translations": {"en": {"label": "Finish the task"}}}, {"value": "已关闭|已完成", "label": "能关闭就关闭，否则完成任务", "translations": {"en": {"label": "Close if it can be, else finish the task"}}}], "custom": false, "hint": "任务只有完成后才能关闭。", "translations": {"en": {"hint": "A task closes only once finished."}}}}},

@@ -9,6 +9,7 @@ const base = 'https://example.com/zentao/api.php/v1'
 const settings = { apiBase: base, kind: 'task', scopeId: '1' }
 const credential = { kind: 'token' as const, payload: { token: 'secret-token' } }
 const task = { id: 12, name: 'Fix login', status: 'wait', left: 3, estimate: 4, consumed: 0, realStarted: null }
+const spent = { key: 'currentConsumed', type: 'number', label: '本次消耗工时', translations: { en: { label: 'Hours spent' } } }
 const ann = { id: 'ann', name: 'Ann' }
 const bob = { id: 'bob', name: 'Bob' }
 
@@ -38,7 +39,7 @@ describe('ZenTao writeback', () => {
       status: '未开始', statusCategory: 'todo', statusId: 'wait',
       options: [
         { id: 'start', name: '进行中', action: '开始', category: 'doing', toStatusId: 'doing' },
-        { id: 'finish', name: '已完成', action: '完成', category: 'done', toStatusId: 'done' }
+        { id: 'finish', name: '已完成', action: '完成', category: 'done', toStatusId: 'done', inputs: [spent] }
       ],
       viewer: ann, type: { id: 'task', name: '任务' }
     })
@@ -95,9 +96,26 @@ describe('ZenTao writeback', () => {
     expect(fetcher).toHaveBeenCalledTimes(1)
   })
 
-  it('refuses to start a task with no hours left rather than finishing it', async () => {
-    const { fetcher, source: zentao } = source(Response.json({ ...task, left: 0, estimate: 0 }))
-    await expect(zentao.transition?.(settings, credential, 'task-12', 'start', signal)).rejects.toThrow('预计剩余')
+  it('asks for the hours ZenTao needs only while they are missing', async () => {
+    const asks = async (row: Record<string, unknown>) => Object.fromEntries((await facts('task-12', row)).options.map((option) => [option.id, option.inputs?.map((input) => input.key)]))
+    expect(await asks({ left: 0, estimate: 0 })).toEqual({ start: ['left'], finish: ['currentConsumed'] })
+    expect(await asks({ left: 0, estimate: 4, consumed: 2 })).toEqual({ start: undefined, finish: undefined })
+    expect(await asks({ status: 'pause', left: 0, estimate: 0, consumed: 2 })).toEqual({ restart: ['left'], finish: undefined })
+    expect(await asks({ status: 'done', left: 0, estimate: 0 })).toEqual({ close: undefined, activate: ['left'] })
+  })
+
+  it('sends the hours filled in', async () => {
+    const start = source(Response.json({ ...task, left: 0, estimate: 0 }), Response.json({ ...task, status: 'doing' }))
+    await start.source.transition?.(settings, credential, 'task-12', 'start', signal, { values: { left: 2.5 } })
+    expect(body(start.fetcher.mock.calls[1])).toEqual({ consumed: 0, left: 2.5 })
+    const finish = source(Response.json({ ...task, status: 'doing' }), Response.json({ ...task, status: 'done' }))
+    await finish.source.transition?.(settings, credential, 'task-12', 'finish', signal, { values: { currentConsumed: 1.5 } })
+    expect(body(finish.fetcher.mock.calls[1])).toMatchObject({ currentConsumed: 1.5 })
+  })
+
+  it.each([['start', { left: 0, estimate: 0 }, '预计剩余'], ['finish', {}, '登记过工时']])('says what is missing, calling nothing, when an older Antumi asks to %s without it', async (option, row, reason) => {
+    const { fetcher, source: zentao } = source(Response.json({ ...task, ...row }))
+    await expect(zentao.transition?.(settings, credential, 'task-12', option, signal)).rejects.toThrow(reason)
     expect(fetcher).toHaveBeenCalledTimes(1)
   })
 
@@ -107,7 +125,7 @@ describe('ZenTao writeback', () => {
     expect(failure).toMatchObject({ code: 'forbidden', message: expect.stringContaining('任务-开始') })
     expect(String(failure)).toContain('重新登录')
 
-    const refused = source(Response.json({ ...task, status: 'doing' }), Response.json({ error: { currentConsumed: ['<p>总计消耗为0时不能完成任务</p>'] }, token: 'secret-token' }, { status: 400 }))
+    const refused = source(Response.json({ ...task, status: 'doing', consumed: 2 }), Response.json({ error: { currentConsumed: ['<p>总计消耗为0时不能完成任务</p>'] }, token: 'secret-token' }, { status: 400 }))
     const reason = await refused.source.transition?.(settings, credential, 'task-12', 'finish', signal).catch((error: unknown) => error)
     expect(reason).toMatchObject({ code: 'request-failed', message: '禅道拒绝了这次操作：总计消耗为0时不能完成任务' })
 
@@ -126,7 +144,7 @@ describe('ZenTao writeback', () => {
       status: '未开始', statusCategory: 'todo', statusId: 'wait',
       options: [
         { id: 'start', name: '进行中', action: '开始', category: 'doing', toStatusId: 'doing' },
-        { id: 'finish', name: '已完成', action: '完成', category: 'done', toStatusId: 'done' }
+        { id: 'finish', name: '已完成', action: '完成', category: 'done', toStatusId: 'done', inputs: [spent] }
       ],
       viewer: ann, assignees: [ann], reporter: bob, type: { id: 'task', name: '任务' }, scope: { id: '42', name: 'Sprint 12' }
     })

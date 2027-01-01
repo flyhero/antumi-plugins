@@ -1,15 +1,11 @@
-import { SourceError, type SourceCredential, type SourcePlugin } from '@antumi/plugin-sdk'
+import { SourceError, type SourcePlugin } from '@antumi/plugin-sdk'
 import { ZentaoClient, type ItemKind } from './zentao-client.js'
+import { askToSignIn, renewed, signIn, tokenOf, type SignIn } from './zentao-sign-in.js'
 import { transition, transitions } from './zentao-writeback.js'
 
 function kind(value: string | undefined): ItemKind {
   if (value === 'task' || value === 'bug' || value === 'story') return value
   throw new SourceError('invalid-settings', '不支持的禅道事项类型')
-}
-
-function token(credential: SourceCredential): string {
-  if (credential.kind !== 'token' || !credential.payload.token) throw new SourceError('not-configured', '请先登录禅道')
-  return credential.payload.token
 }
 
 function item(key: string): [ItemKind, string] {
@@ -27,7 +23,7 @@ export function normalizeApiBase(value: string): string {
   return url.href.replace(/\/$/, '')
 }
 
-export function zentaoSource(connect = (base: string, key: string) => new ZentaoClient(base, key)): SourcePlugin {
+export function zentaoSource(connect = (base: string, key: string) => new ZentaoClient(base, key), enter: SignIn = signIn): SourcePlugin {
   return {
     id: 'zentao',
     normalizeSettings(values) {
@@ -51,40 +47,32 @@ export function zentaoSource(connect = (base: string, key: string) => new Zentao
     envCredential: (env) => env.ANTUMI_ZENTAO_TOKEN ? { kind: 'token', payload: { token: env.ANTUMI_ZENTAO_TOKEN } } : null,
     async login(session, settings, signal) {
       const base = normalizeApiBase(settings.apiBase ?? '')
-      let error: string | undefined
-      for (let attempt = 0; attempt < 3; attempt++) {
-        const key = (await session.prompt({ kind: 'secret', label: '禅道 REST API Token', hint: '填写该禅道站点的 RESTful API v1 Token；过期后重新登录。', error, translations: { en: { label: 'ZenTao REST API token', hint: 'RESTful API v1 token for this site. Sign in again when it expires.' } } })).trim()
-        if (!key) { error = 'Token 不能为空'; continue }
-        try {
-          const profile = await connect(base, key).profile(signal)
-          return { credential: { kind: 'token', payload: { token: key } }, account: profile.realname ? `${profile.realname} (${profile.account})` : profile.account }
-        } catch (failure) {
-          if (!(failure instanceof SourceError) || failure.code !== 'auth-failed' || attempt === 2) throw failure
-          error = 'Token 无效或已过期，请重新输入'
-        }
-      }
-      throw new SourceError('auth-failed', '禅道登录失败')
+      return askToSignIn(session, base, signal, enter, async (token) => {
+        const profile = await connect(base, token).profile(signal)
+        return profile.realname ? `${profile.realname} (${profile.account})` : profile.account
+      })
     },
+    renewCredential: (settings, credential, signal) => renewed(normalizeApiBase(settings.apiBase ?? ''), credential, signal, enter),
     comments(settings, credential, key, signal, options) {
       const [type, id] = item(key)
-      return connect(normalizeApiBase(settings.apiBase ?? ''), token(credential)).commentChanges(type, id, signal, options)
+      return connect(normalizeApiBase(settings.apiBase ?? ''), tokenOf(credential)).commentChanges(type, id, signal, options)
     },
-    list: (settings, credential, signal) => connect(normalizeApiBase(settings.apiBase ?? ''), token(credential)).list(kind(settings.kind), settings, signal),
+    list: (settings, credential, signal) => connect(normalizeApiBase(settings.apiBase ?? ''), tokenOf(credential)).list(kind(settings.kind), settings, signal),
     fetch(settings, credential, key, signal, options) {
       const [type, id] = item(key)
-      return connect(normalizeApiBase(settings.apiBase ?? ''), token(credential)).issue(type, id, signal, options)
+      return connect(normalizeApiBase(settings.apiBase ?? ''), tokenOf(credential)).issue(type, id, signal, options)
     },
     image(settings, credential, key, id, signal) {
       const [type, itemId] = item(key)
-      return connect(normalizeApiBase(settings.apiBase ?? ''), token(credential)).commentImage(type, itemId, id, signal)
+      return connect(normalizeApiBase(settings.apiBase ?? ''), tokenOf(credential)).commentImage(type, itemId, id, signal)
     },
     async transitions(settings, credential, key, signal) {
       const [type, id] = item(key)
-      return transitions(connect(normalizeApiBase(settings.apiBase ?? ''), token(credential)), type, id, signal)
+      return transitions(connect(normalizeApiBase(settings.apiBase ?? ''), tokenOf(credential)), type, id, signal)
     },
-    async transition(settings, credential, key, option, signal) {
+    async transition(settings, credential, key, option, signal, request) {
       const [type, id] = item(key)
-      return transition(connect(normalizeApiBase(settings.apiBase ?? ''), token(credential)), type, id, option, signal)
+      return transition(connect(normalizeApiBase(settings.apiBase ?? ''), tokenOf(credential)), type, id, option, signal, request?.values)
     }
   }
 }
