@@ -40,7 +40,8 @@ import { renderMarkdown } from './scan-report.mjs'
 //     engines.antumi must keep older hosts out of, as it now does for a panel's when.
 // 23: a process that stays (background) and a beforeTool asked about members too, which engines.antumi must
 //     keep older hosts out of. Either one new is a widening, and members must agree with the index.
-export const RULE_SET = 23
+// 24: handing a conversation to another agent (conversations.handoff), which needs conversations:send, and page badges.
+export const RULE_SET = 24
 
 export const RULES = {
   'package/path-escape': ['block', 'An entry path is absolute, uses "..", or contains a backslash or NUL'],

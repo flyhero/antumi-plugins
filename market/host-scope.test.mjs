@@ -22,7 +22,7 @@ test('the tables match the main repository protocol', { skip: repository ? false
   const source = (file) => readFileSync(path.join(repository, 'packages/protocol/src', file), 'utf8')
   assert.ok(existsSync(path.join(repository, 'packages/protocol/src/plugin-host.ts')), 'ANTUMI_REPO is not the main repository')
   const methods = new Map()
-  for (const file of ['plugin-host.ts', 'plugin-host-records.ts', 'plugin-views.ts']) {
+  for (const file of ['plugin-host.ts', 'plugin-host-records.ts', 'plugin-views.ts', 'plugin-page-badges.ts']) {
     for (const match of source(file).matchAll(/^ {2}'([a-zA-Z.]+)': \{.*?scope: (null|'[a-zA-Z:]+')/gms)) methods.set(match[1], match[2] === 'null' ? null : match[2].slice(1, -1))
   }
   for (const [method, scope] of methods) assert.equal(HOST_METHODS[method], scope, `host method ${method} (scope ${scope}) is missing or different in market/host-methods.mjs: refresh it from the protocol`)

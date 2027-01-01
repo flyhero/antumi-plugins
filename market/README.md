@@ -71,7 +71,7 @@ PR 上的 Market scan 工作流按条目里的地址下载 Release 资产，核�
 
 ## 规则
 
-每条规则有固定 id 与级别：`block` 必须修复，`review` 交给人判断。规则集版本 `RULE_SET` 写入报告和索引，规则变化时递增；当前是 23（第 2 版加入宿主调用与事件的范围检查；第 3 版加入 `network/same-site-host`；第 4 版加入视图、`@` 引用、发送前上下文、主题与配色的检查；第 5 版检查插件图标 `icon`：只能是一条 SVG 路径（线条，或带 `fill` 的实心图形，最多 2048 字符），并要与索引条目一致；第 6 版检查页面的 `placement`：只能是 `sidebar` 或 `settings`，最多一个页面是 `settings`；第 7 版允许图标是包内的 `.svg` 或 `.png` 文件，按上面的检查拒绝不合格的文件，索引里以 `data` URL 列出并与包内文件逐字比对；第 8 版不再对后台入口报 `env/whole-object`，`.startsWith('https://')` 这类协议头检查也不再算作地址；第 13 版把技能按“含 `SKILL.md` 的目录”、宠物按目录核对，以前会误拦，并且不再把页面里的 `host.call`（调插件自己的后台）当作宿主方法；第 14 版加入文件预览 `fileViewers`，并用 `viewer/network` 拦下在预览目录里提到 WebRTC 或预连接的包，页面策略管不到这两样；第 15 版加入记忆库 `memory`；第 16 版检查插件设置的 `bindsCredential` 和 `requiredUnless`，并要求用了它们或 `memory` 的插件在 `engines.antumi` 的每个候选范围明确写出 `>=0.23.4-beta.4` 或更高的下限；第 17 版允许按钮放到输入框上方和发送旁边；第 18 版加入读写草稿的命令（`commands[].draft`）；第 19 版加入支持的系统 `platforms`；第 20 版加入通过 Antumi 读取 PR（`pullRequests:read`）；第 21 版把插件读取的环境变量 `env` 写进索引；第 22 版加入选模型和选文件夹；第 23 版加入一直运行的后台和对成员操作的询问；已列出的版本要按新规则集重新扫描）。
+每条规则有固定 id 与级别：`block` 必须修复，`review` 交给人判断。规则集版本 `RULE_SET` 写入报告和索引，规则变化时递增；当前是 24（第 2 版加入宿主调用与事件的范围检查；第 3 版加入 `network/same-site-host`；第 4 版加入视图、`@` 引用、发送前上下文、主题与配色的检查；第 5 版检查插件图标 `icon`：只能是一条 SVG 路径（线条，或带 `fill` 的实心图形，最多 2048 字符），并要与索引条目一致；第 6 版检查页面的 `placement`：只能是 `sidebar` 或 `settings`，最多一个页面是 `settings`；第 7 版允许图标是包内的 `.svg` 或 `.png` 文件，按上面的检查拒绝不合格的文件，索引里以 `data` URL 列出并与包内文件逐字比对；第 8 版不再对后台入口报 `env/whole-object`，`.startsWith('https://')` 这类协议头检查也不再算作地址；第 13 版把技能按“含 `SKILL.md` 的目录”、宠物按目录核对，以前会误拦，并且不再把页面里的 `host.call`（调插件自己的后台）当作宿主方法；第 14 版加入文件预览 `fileViewers`，并用 `viewer/network` 拦下在预览目录里提到 WebRTC 或预连接的包，页面策略管不到这两样；第 15 版加入记忆库 `memory`；第 16 版检查插件设置的 `bindsCredential` 和 `requiredUnless`，并要求用了它们或 `memory` 的插件在 `engines.antumi` 的每个候选范围明确写出 `>=0.23.4-beta.4` 或更高的下限；第 17 版允许按钮放到输入框上方和发送旁边；第 18 版加入读写草稿的命令（`commands[].draft`）；第 19 版加入支持的系统 `platforms`；第 20 版加入通过 Antumi 读取 PR（`pullRequests:read`）；第 21 版把插件读取的环境变量 `env` 写进索引；第 22 版加入选模型和选文件夹；第 23 版加入一直运行的后台和对成员操作的询问；第 24 版加入移交会话和页面徽标的宿主方法；已列出的版本要按新规则集重新扫描）。
 
 | 类别 | 规则 id（级别） | 检查什么 |
 | --- | --- | --- |
@@ -146,3 +146,5 @@ PR 上的 Market scan 工作流按条目里的地址下载 Release 资产，核�
 **选模型和选文件夹（规则集 22）。** 认识宿主方法 `agents.models`（范围 `agents:read`）和 `conversations.setModel`（范围 `conversations:send`）。文本设置可以写 `folder: true`，不能带默认值，`engines.antumi` 的每个候选范围都要从 `>=0.26.0` 或更高写起；面板的 `when` 同样要 `>=0.23.5-beta.1` 或更高。选了文件夹的插件能让智能体在里面干活，审核时看它拿这个文件夹做什么。
 
 **一直运行的后台和成员的操作（规则集 23）。** `contributes` 还认 `background`：一个对象，不是列表，有 `label`（1 到 64 个字符），可带 `translations`；它要有 Node 入口，没有 `access` 的包报 `access/backend-without-access`。`beforeTool` 可以写布尔值 `members`，为 `true` 时团队成员和委派成员操作前也会问它。用了其中任何一个，`engines.antumi` 的每个候选范围都必须明确写出 `>=0.27.0` 或更高的下限。应用按条目的 `contributes`（有没有 `background`）和 `members` 在安装前告诉用户。
+
+**移交会话和页面徽标（规则集 24）。** 认识宿主方法 `conversations.handoff`（范围 `conversations:send`，缺了报 `host/scope-missing`）、`ui.setPageBadge` 和 `ui.clearPageBadge`（不需要范围）。
