@@ -726,6 +726,45 @@
       }
     },
     {
+      "id": "ifwlzs.disk-manager",
+      "name": "磁盘管家",
+      "description": "按需估算指定目录和项目的占用，核对任务关联与保护原因。只读，不执行清理。",
+      "descriptionEn": "Estimate folder and project sizes on demand. Review task links and protection reasons. Read only, no cleanup.",
+      "author": "ifwlzs",
+      "repository": "ifwlzs/antumi-disk-manager",
+      "tag": "v0.1.0",
+      "version": "0.1.0",
+      "asset": "antumi-disk-manager-0.1.0.zip",
+      "sha256": "75415e2717472938f82c31bd435f30cfde44acd10a6b1e1c0fdcb40132d77cbd",
+      "code": true,
+      "contributes": [
+        "pages"
+      ],
+      "access": {
+        "antumi": [
+          {
+            "scope": "tasks:read",
+            "why": "仅在选择关联时，按项目和工作树路径匹配任务标题、状态"
+          }
+        ],
+        "network": [],
+        "files": [
+          {
+            "path": "用户指定的本地目录及子目录 / Local folders chosen on the page and their descendants (metadata only)",
+            "mode": "read"
+          }
+        ],
+        "processes": []
+      },
+      "scanned": {
+        "at": "2027-01-02",
+        "rules": 24
+      },
+      "icon": {
+        "path": "M2 11L5 4H15L18 11V16H2ZM2 11H18M5 13.5H6M9 13.5H10"
+      }
+    },
+    {
       "id": "pixel-office.ai",
       "name": "AI 办公室",
       "description": "在办公室里实时查看会话状态，或按团队查看导入的成员名单。",
