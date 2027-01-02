@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "at": "2027-01-02T10:26:27.908Z",
+  "plugins": {
+    "antumi.cnb": {
+      "downloads": 983,
+      "releasedAt": "2026-12-18T02:40:15Z"
+    },
+    "antumi.github": {
+      "downloads": 19784,
+      "releasedAt": "2026-12-28T02:47:02Z"
+    },
+    "antumi.gitlab": {
+      "downloads": 5133,
+      "releasedAt": "2026-12-18T02:40:00Z"
+    },
+    "antumi.hindsight": {
+      "downloads": 53,
+      "releasedAt": "2026-12-24T10:55:28Z"
+    },
+    "antumi.jira": {
+      "downloads": 6091,
+      "releasedAt": "2026-12-28T02:46:58Z"
+    },
+    "antumi.linear": {
+      "downloads": 2972,
+      "releasedAt": "2026-12-18T02:40:16Z"
+    },
+    "antumi.meegle": {
+      "downloads": 6185,
+      "releasedAt": "2026-12-18T02:40:19Z"
+    },
+    "antumi.mem0": {
+      "downloads": 40,
+      "releasedAt": "2026-12-24T10:53:56Z"
+    },
+    "antumi.office-viewer": {
+      "downloads": 150,
+      "releasedAt": "2026-12-24T15:54:16Z"
+    },
+    "antumi.pdf-viewer": {
+      "downloads": 8,
+      "releasedAt": "2027-01-01T15:39:55Z"
+    },
+    "antumi.tapd": {
+      "downloads": 2961,
+      "releasedAt": "2026-12-18T02:40:46Z"
+    },
+    "antumi.zentao": {
+      "downloads": 5358,
+      "releasedAt": "2027-01-01T16:46:07Z"
+    },
+    "cfeeling.gitea": {
+      "downloads": 32,
+      "releasedAt": "2026-12-21T16:47:27Z"
+    },
+    "ewk.doubao-checkin-click": {
+      "downloads": 36,
+      "releasedAt": "2026-12-25T10:29:03Z"
+    },
+    "ewk.doubao-checkin-protocol": {
+      "downloads": 39,
+      "releasedAt": "2026-12-25T10:29:08Z"
+    },
+    "forever999.code-review": {
+      "downloads": 63,
+      "releasedAt": "2026-12-28T13:08:37Z"
+    },
+    "forever999.thinking-translate": {
+      "downloads": 65,
+      "releasedAt": "2026-12-24T06:47:37Z"
+    },
+    "pixel-office.ai": {
+      "downloads": 357,
+      "releasedAt": "2026-12-29T10:30:11Z"
+    },
+    "sxgou.knowledge-archive": {
+      "downloads": 100,
+      "releasedAt": "2026-12-31T02:16:34Z"
+    }
+  }
+}
